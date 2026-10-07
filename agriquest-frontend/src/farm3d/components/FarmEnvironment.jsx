@@ -232,6 +232,8 @@ function FenceSection({ start, end, count = 5 }) {
 export default function FarmEnvironment() {
   return (
     <group>
+      <fog attach="fog" args={['#a8c7c2', 24, 72]} />
+
       {/* ─── Sky ───────────────────────────────────────── */}
       <Sky
         distance={450000}

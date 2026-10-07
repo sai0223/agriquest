@@ -638,14 +638,19 @@ export default function Crop3D({ cropId, growthStage, growthProgress, isHarvesta
   }, [growthStage]);
 
   // Animate
-  useFrame((_, delta) => {
+  useFrame(({ clock }, delta) => {
     if (!groupRef.current) return;
     const currentScale = groupRef.current.scale.x;
     const newScale = currentScale + (targetScale - currentScale) * Math.min(delta * 3, 1);
     groupRef.current.scale.setScalar(newScale);
 
+    const windStrength = Math.min(newScale, 1) * 0.018;
+    const windPhase = clock.elapsedTime * 1.35 + cropId.length * 0.7;
+    groupRef.current.rotation.z = Math.sin(windPhase) * windStrength;
+    groupRef.current.rotation.x = Math.cos(windPhase * 0.8) * windStrength * 0.45;
+
     if (isHarvestable) {
-      groupRef.current.position.y = Math.sin(Date.now() * 0.003) * 0.02;
+      groupRef.current.position.y = Math.sin(clock.elapsedTime * 2.4 + cropId.length) * 0.02;
     }
   });
 

@@ -2,9 +2,10 @@
    FarmScene — Main 3D Canvas with camera, lights, controls
    Connects IrrigationSystem to borewell state
    ═══════════════════════════════════════════════════════════════ */
-import React, { Suspense } from 'react';
+import React, { Suspense, useEffect, useRef } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
+import { gsap } from 'gsap';
 import FarmTerrain from './FarmTerrain.jsx';
 import FarmPlot from './FarmPlot.jsx';
 import FarmEnvironment from './FarmEnvironment.jsx';
@@ -109,10 +110,24 @@ function SceneContent() {
 
 /* ─── Main Scene Component ────────────────────────────────── */
 export default function FarmScene() {
+  const sceneRef = useRef(null);
+
+  useEffect(() => {
+    const context = gsap.context(() => {
+      gsap.fromTo(sceneRef.current,
+        { opacity: 0, y: 14 },
+        { opacity: 1, y: 0, duration: 0.9, ease: 'power3.out' },
+      );
+    }, sceneRef);
+
+    return () => context.revert();
+  }, []);
+
   return (
-    <div className="farm3d-canvas-container">
+    <div ref={sceneRef} className="farm3d-canvas-container">
       <Canvas
         shadows
+        dpr={[1, 2]}
         camera={{
           position: [12, 14, 12],
           fov: 45,
@@ -121,6 +136,7 @@ export default function FarmScene() {
         }}
         gl={{
           antialias: true,
+          powerPreference: 'high-performance',
           toneMapping: 3,
           toneMappingExposure: 1.0,
         }}
