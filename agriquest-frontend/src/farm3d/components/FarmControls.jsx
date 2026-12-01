@@ -7,6 +7,8 @@ import { useFarmState } from '../simulation/farmState.jsx';
 import { GROWTH_STAGES, getCropById, STEP_TYPES } from '../data/cropData.js';
 import { getPlotPosition } from './FarmPlot.jsx';
 
+const removeLeadingSymbol = (label) => label.replace(/^\S+\s/, '');
+
 export default function FarmControls() {
   const { state, actions } = useFarmState();
   const selectedPlot = state.selectedPlotId ? state.plots[state.selectedPlotId] : null;
@@ -44,14 +46,12 @@ export default function FarmControls() {
   return (
     <div className="farm3d-controls">
       <div className="farm3d-panel-header">
-        <span className="farm3d-panel-icon">🛠️</span>
         <h3 className="farm3d-panel-title">Farm Actions</h3>
       </div>
 
       {/* ═══════ BOREWELL CONTROL ═══════ */}
       <div className="farm3d-borewell-control">
         <div className="farm3d-borewell-header">
-          <span className="farm3d-borewell-icon">🚰</span>
           <span className="farm3d-borewell-label">Borewell Pump</span>
         </div>
         <button
@@ -65,8 +65,8 @@ export default function FarmControls() {
         </button>
         <p className="farm3d-borewell-hint">
           {state.borewellActive
-            ? '💧 Water is flowing to the fields'
-            : '⚠️ Turn ON for water-dependent crops'}
+            ? 'Water is flowing to the fields'
+            : 'Turn ON for water-dependent crops'}
         </p>
       </div>
 
@@ -76,8 +76,8 @@ export default function FarmControls() {
           <div className="farm3d-farmer-status-dot" />
           <span>
             {state.farmerState.isMoving
-              ? `🚶 Walking to ${state.farmerState.targetPlotId}...`
-              : `🌾 ${state.farmerState.action === 'farming_step' ? 'Working' : state.farmerState.action}...`}
+              ? `Walking to ${state.farmerState.targetPlotId}...`
+              : `${state.farmerState.action === 'farming_step' ? 'Working' : state.farmerState.action}...`}
           </span>
           {state.farmerState.isPerformingAction && (
             <div className="farm3d-farmer-progress">
@@ -135,10 +135,10 @@ export default function FarmControls() {
                   className={`farm3d-step ${isComplete ? 'complete' : ''} ${isCurrent ? 'current' : ''} ${isFuture ? 'future' : ''}`}
                 >
                   <div className="farm3d-step__marker">
-                    {isComplete ? '✓' : isCurrent ? (isWaitStep ? '⏳' : '→') : (i + 1)}
+                    {isComplete ? '✓' : isCurrent ? (isWaitStep ? 'Wait' : '→') : (i + 1)}
                   </div>
                   <div className="farm3d-step__info">
-                    <div className="farm3d-step__label">{step.label}</div>
+                    <div className="farm3d-step__label">{removeLeadingSymbol(step.label)}</div>
                     {isCurrent && (
                       <div className="farm3d-step__desc">{step.desc}</div>
                     )}
@@ -151,9 +151,7 @@ export default function FarmControls() {
                       </div>
                     )}
                     {isCurrent && step.needsBorewell && !state.borewellActive && (
-                      <div className="farm3d-step__warning">
-                        ⚠️ Requires Borewell ON!
-                      </div>
+                      <div className="farm3d-step__warning">Requires Borewell ON!</div>
                     )}
                   </div>
                 </div>
@@ -169,19 +167,18 @@ export default function FarmControls() {
               disabled={farmerBusy || (currentStep.needsBorewell && !state.borewellActive)}
             >
               <span className="farm3d-next-step-btn__icon">
-                {currentStep.needsBorewell && !state.borewellActive ? '🔒' : '👨‍🌾'}
+                {currentStep.needsBorewell && !state.borewellActive ? 'Locked' : 'Start'}
               </span>
               <span className="farm3d-next-step-btn__label">
                 {currentStep.needsBorewell && !state.borewellActive
                   ? 'Turn On Borewell First!'
-                  : `Do: ${currentStep.label}`}
+                  : `Do: ${removeLeadingSymbol(currentStep.label)}`}
               </span>
             </button>
           )}
 
           {isHarvestable && (
             <div className="farm3d-harvest-ready-banner">
-              <span>🎉</span>
               <span>Crop is ready! All steps complete.</span>
             </div>
           )}
@@ -193,20 +190,19 @@ export default function FarmControls() {
             disabled={!hasCrop || farmerBusy}
             title="Remove crop from plot"
           >
-            <span className="farm3d-action-btn__icon">❌</span>
             <span className="farm3d-action-btn__label">Remove Crop</span>
           </button>
         </div>
       ) : (
         <div className="farm3d-controls-empty">
-          <p>🌾 Select a crop and click an empty plot to begin farming!</p>
+          <p>Select a crop and click an empty plot to begin farming!</p>
         </div>
       )}
 
       {/* Growth Speed Slider */}
       <div className="farm3d-speed-control">
         <div className="farm3d-speed-control__header">
-          <span>⚡ Growth Speed</span>
+          <span>Growth Speed</span>
           <span className="farm3d-speed-value">{state.growthSpeed}x</span>
         </div>
         <input
@@ -227,13 +223,13 @@ export default function FarmControls() {
 
       {/* Quick tips */}
       <div className="farm3d-controls-tip">
-        <strong>💡 Farming Guide:</strong>
+        <strong>Farming Guide:</strong>
         <ul>
           <li>Select a crop → click empty plot to start</li>
           <li>Follow the step-by-step workflow</li>
-          <li>🚰 Turn ON Borewell for water-needing steps</li>
-          <li>⏳ Wait steps auto-progress over time</li>
-          <li>🎉 Complete all steps to harvest!</li>
+          <li>Turn ON Borewell for water-needing steps</li>
+          <li>Wait steps auto-progress over time</li>
+          <li>Complete all steps to harvest!</li>
         </ul>
       </div>
     </div>

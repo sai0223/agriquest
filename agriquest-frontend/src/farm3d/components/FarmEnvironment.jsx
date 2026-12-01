@@ -3,6 +3,7 @@
    ═══════════════════════════════════════════════════════════════ */
 import React, { useMemo } from 'react';
 import { Sky } from '@react-three/drei';
+import FarmAsset from './FarmAsset.jsx';
 
 /* ─── Simple Tree ─────────────────────────────────────── */
 function Tree({ position, scale = 1 }) {
@@ -229,9 +230,11 @@ function FenceSection({ start, end, count = 5 }) {
 }
 
 /* ═══════════════════════════════════════════════════════════════ */
-export default function FarmEnvironment() {
+export default function FarmEnvironment({ quality }) {
   return (
     <group>
+      <fog attach="fog" args={['#a8c7c2', quality.fogNear, quality.fogFar]} />
+
       {/* ─── Sky ───────────────────────────────────────── */}
       <Sky
         distance={450000}
@@ -246,10 +249,10 @@ export default function FarmEnvironment() {
       <ambientLight intensity={0.4} color="#ffe0b2" />
       <directionalLight
         position={[10, 15, 8]}
-        intensity={1.5}
+        intensity={quality.lightIntensity}
         castShadow
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
+        shadow-mapSize-width={quality.shadowMapSize}
+        shadow-mapSize-height={quality.shadowMapSize}
         shadow-camera-far={50}
         shadow-camera-left={-15}
         shadow-camera-right={15}
@@ -282,11 +285,20 @@ export default function FarmEnvironment() {
       {/* ─── Water Channel ─────────────────────────────── */}
       <WaterChannel />
 
-      {/* ─── Farmhouse ─────────────────────────────────── */}
-      <Farmhouse />
-
-      {/* ─── Tractor ──────────────────────────────────── */}
-      <Tractor />
+      {/* ─── Optional asset upgrades with procedural fallbacks ── */}
+      <FarmAsset
+        src="/assets/farm/farmhouse.glb"
+        position={[-7, 0, -5]}
+        scale={1}
+        fallback={<Farmhouse />}
+      />
+      <FarmAsset
+        src="/assets/farm/tractor.glb"
+        position={[-7, 0, 3]}
+        rotation={[0, 0.3, 0]}
+        scale={1}
+        fallback={<Tractor />}
+      />
 
       {/* ─── Fences ────────────────────────────────────── */}
       <FenceSection start={[-5, 0, -5]} end={[5, 0, -5]} count={8} />

@@ -1,11 +1,13 @@
 package com.agriquest.agriquest_backend.controller;
 
 import com.agriquest.agriquest_backend.entity.*;
+import com.agriquest.agriquest_backend.security.AuthenticatedUser;
 import com.agriquest.agriquest_backend.service.LearningService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
@@ -17,7 +19,7 @@ public class LearningController {
 
     private final LearningService learningService;
 
-    public record QuizSubmitRequest(@NotNull Long userId, @NotNull Map<String, String> answers) {}
+    public record QuizSubmitRequest(@NotNull Map<String, String> answers) {}
 
     @GetMapping("/topics")
     public ResponseEntity<List<LearningTopic>> getAllTopics(
@@ -44,12 +46,15 @@ public class LearningController {
     @PostMapping("/quizzes/{quizId}/submit")
     public ResponseEntity<QuizAttempt> submitQuiz(
             @PathVariable Long quizId,
-            @Valid @RequestBody QuizSubmitRequest req) {
-        return ResponseEntity.ok(learningService.submitQuiz(req.userId(), quizId, req.answers()));
+            @Valid @RequestBody QuizSubmitRequest req,
+            @AuthenticationPrincipal AuthenticatedUser principal) {
+        return ResponseEntity.ok(learningService.submitQuiz(principal.id(), quizId, req.answers()));
     }
 
-    @GetMapping("/attempts/{userId}")
-    public ResponseEntity<List<QuizAttempt>> getUserAttempts(@PathVariable Long userId) {
-        return ResponseEntity.ok(learningService.getUserAttempts(userId));
+    @GetMapping("/attempts/mine")
+    public ResponseEntity<List<QuizAttempt>> getUserAttempts(
+            @AuthenticationPrincipal AuthenticatedUser principal
+    ) {
+        return ResponseEntity.ok(learningService.getUserAttempts(principal.id()));
     }
 }

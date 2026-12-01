@@ -147,6 +147,7 @@ function BorewellHead({ isActive, waterLevel }) {
 
 function MainChannel({ isActive, flowProgress }) {
   const channelRef = useRef();
+  const waterTexture = useNoiseTexture({ scale: 2, opacity: 0.4, color: '#42a5f5' });
 
   useFrame((_, delta) => {
     if (channelRef.current && isActive) {
@@ -177,7 +178,7 @@ function MainChannel({ isActive, flowProgress }) {
           transparent
           opacity={isActive ? 0.85 : 0}
           depthWrite={false}
-          map={NoiseTexture({ scale: 2, opacity: 0.4, color: "#42a5f5" })}
+          map={waterTexture}
         />
       </mesh>
 
@@ -216,6 +217,8 @@ function MainChannel({ isActive, flowProgress }) {
 }
 
 function FieldChannels({ isActive, flowProgress }) {
+  const waterTexture = useNoiseTexture({ scale: 1.5, opacity: 0.3, color: '#42a5f5' });
+
   return (
     <group>
       {/* Distribution channels running along plot rows */}
@@ -240,7 +243,7 @@ function FieldChannels({ isActive, flowProgress }) {
                 transparent
                 opacity={isActive ? 0.8 : 0}
                 depthWrite={false}
-                map={NoiseTexture({ scale: 1.5, opacity: 0.3, color: "#42a5f5" })}
+                map={waterTexture}
               />
             </mesh>
           </group>
@@ -297,6 +300,8 @@ function IrrigationGate({ position, isOpen, delay }) {
 function Furrows({ isActive, plots, flowProgress }) {
   const furrowRefs = useRef([]);
   const waterMeshes = useRef([]);
+  const poolTexture = useNoiseTexture({ scale: 3, opacity: 0.5, color: '#42a5f5' });
+  const furrowTexture = useNoiseTexture({ scale: 2, opacity: 0.4, color: '#64b5f6' });
 
   return (
     <group>
@@ -330,6 +335,7 @@ function Furrows({ isActive, plots, flowProgress }) {
                     flowProgress={flowProgress}
                     length={1.4}
                     delay={fi * 0.1 + plot.row * 0.2 + plot.col * 0.1}
+                    texture={furrowTexture}
                   />
 
                   {/* Wet soil patches beside furrows */}
@@ -360,7 +366,7 @@ function Furrows({ isActive, plots, flowProgress }) {
                     transparent
                     opacity={0.6}
                     depthWrite={false}
-                    map={NoiseTexture({ scale: 3, opacity: 0.5, color: "#42a5f5" })}
+                    map={poolTexture}
                   />
                 </mesh>
               </group>
@@ -372,7 +378,7 @@ function Furrows({ isActive, plots, flowProgress }) {
   );
 }
 
-function FurrowWater({ position, isActive, flowProgress, length, delay }) {
+function FurrowWater({ position, isActive, flowProgress, length, delay, texture }) {
   const meshRef = useRef();
   const offsetRef = useRef(0);
 
@@ -399,7 +405,7 @@ function FurrowWater({ position, isActive, flowProgress, length, delay }) {
           transparent
           opacity={visible ? 0.85 : 0}
           depthWrite={false}
-          map={NoiseTexture({ scale: 2, opacity: 0.4, color: "#64b5f6" })}
+          map={texture}
         />
       </mesh>
     </group>
@@ -419,6 +425,9 @@ function WaterParticles({ isActive, plots }) {
         size: 0.01 + Math.random() * 0.02,
         phase: Math.random() * Math.PI * 2,
         type: Math.random() > 0.7 ? 'spray' : 'droplet',
+        sprayOffset: (Math.random() - 0.5) * 0.4,
+        furrowOffsetX: (Math.random() - 0.5) * 1.2,
+        furrowOffsetZ: (Math.random() - 0.5) * 1.2,
         targetPlot: null,
       });
     }
@@ -427,9 +436,9 @@ function WaterParticles({ isActive, plots }) {
 
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
-  useFrame((_, delta) => {
+  useFrame(({ clock }) => {
     if (!particlesRef.current || !isActive) return;
-    const t = performance.now() * 0.001;
+    const t = clock.elapsedTime;
 
     particleData.forEach((p, i) => {
       if (p.type === 'spray') {
@@ -438,9 +447,9 @@ function WaterParticles({ isActive, plots }) {
         if (cycle < 1.5) {
           const progress = cycle / 1.5;
           dummy.position.set(
-            6.6 + Math.sin(progress * Math.PI) * 0.3,
+            6.6 + Math.sin(progress * Math.PI) * 0.3 + p.sprayOffset,
             1.9 - progress * 1.5,
-            -4.2 + (Math.random() - 0.5) * 0.4
+            -4.2 + p.sprayOffset
           );
           dummy.scale.setScalar(p.size * (1 - progress * 0.5));
         } else {
@@ -456,9 +465,9 @@ function WaterParticles({ isActive, plots }) {
         if (plot && plot.cropId) {
           const pos = getPlotPosition(plot.row, plot.col);
           dummy.position.set(
-            pos[0] + (Math.random() - 0.5) * 1.2,
+            pos[0] + p.furrowOffsetX,
             0.02 + Math.sin(progress * Math.PI) * 0.03,
-            pos[2] + (Math.random() - 0.5) * 1.2
+            pos[2] + p.furrowOffsetZ
           );
           dummy.scale.setScalar(p.size * (0.5 + Math.sin(progress * Math.PI) * 0.5));
         } else {
@@ -488,10 +497,8 @@ function WaterParticles({ isActive, plots }) {
   );
 }
 
-function NoiseTexture({ scale, opacity, color }) {
-  const textureRef = useRef();
-
-  useEffect(() => {
+function useNoiseTexture({ scale, opacity, color }) {
+  const texture = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 256;
     canvas.height = 256;
@@ -506,7 +513,7 @@ function NoiseTexture({ scale, opacity, color }) {
       for (let x = 0; x < 256; x++) {
         const nx = x / 256 * scale;
         const ny = y / 256 * scale;
-        const noise = simplexNoise(nx * 10, ny * 10, performance.now() * 0.001) * 0.5 + 0.5;
+        const noise = simplexNoise(nx * 10, ny * 10, 0) * 0.5 + 0.5;
         const idx = (y * 256 + x) * 4;
         imgData.data[idx] = r;
         imgData.data[idx + 1] = g;
@@ -516,13 +523,15 @@ function NoiseTexture({ scale, opacity, color }) {
     }
     ctx.putImageData(imgData, 0, 0);
 
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.wrapS = THREE.RepeatWrapping;
-    texture.wrapT = THREE.RepeatWrapping;
-    textureRef.current = texture;
+    const generatedTexture = new THREE.CanvasTexture(canvas);
+    generatedTexture.wrapS = THREE.RepeatWrapping;
+    generatedTexture.wrapT = THREE.RepeatWrapping;
+    return generatedTexture;
   }, [scale, opacity, color]);
 
-  return textureRef.current;
+  useEffect(() => () => texture.dispose(), [texture]);
+
+  return texture;
 }
 
 function simplexNoise(x, y, z) {

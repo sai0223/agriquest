@@ -6,22 +6,26 @@ import { useFarmState } from '../simulation/farmState.jsx';
 import { getCropById, getSoilQualityFromValue, GROWTH_STAGES, getFarmingProgress } from '../data/cropData.js';
 
 function getHealthLabel(health) {
-  if (health >= 80) return { label: 'Healthy', color: '#4caf50', icon: '💚' };
-  if (health >= 60) return { label: 'Good', color: '#8bc34a', icon: '💛' };
-  if (health >= 40) return { label: 'Fair', color: '#ffc107', icon: '🟡' };
-  if (health >= 20) return { label: 'Weak', color: '#ff9800', icon: '🟠' };
-  return { label: 'Critical', color: '#f44336', icon: '❤️' };
+  if (health >= 80) return { label: 'Healthy', color: '#4caf50' };
+  if (health >= 60) return { label: 'Good', color: '#8bc34a' };
+  if (health >= 40) return { label: 'Fair', color: '#ffc107' };
+  if (health >= 20) return { label: 'Weak', color: '#ff9800' };
+  return { label: 'Critical', color: '#f44336' };
+}
+
+function removeLeadingSymbol(label) {
+  return label.replace(/^\S+\s/, '');
 }
 
 function getStageLabel(stage) {
   switch (stage) {
-    case GROWTH_STAGES.PLOUGHING: return '🚜 Ploughing';
-    case GROWTH_STAGES.SOWING: return '🌰 Sowing';
-    case GROWTH_STAGES.SEEDLING: return '🌱 Seedling';
-    case GROWTH_STAGES.GROWING: return '🌿 Growing';
-    case GROWTH_STAGES.FLOWERING: return '🌼 Flowering';
-    case GROWTH_STAGES.RIPENING: return '🌾 Ripening';
-    case GROWTH_STAGES.HARVESTABLE: return '✨ Ready to Harvest';
+    case GROWTH_STAGES.PLOUGHING: return 'Ploughing';
+    case GROWTH_STAGES.SOWING: return 'Sowing';
+    case GROWTH_STAGES.SEEDLING: return 'Seedling';
+    case GROWTH_STAGES.GROWING: return 'Growing';
+    case GROWTH_STAGES.FLOWERING: return 'Flowering';
+    case GROWTH_STAGES.RIPENING: return 'Ripening';
+    case GROWTH_STAGES.HARVESTABLE: return 'Ready to Harvest';
     default: return '—';
   }
 }
@@ -34,11 +38,9 @@ export default function PlotInfo() {
     return (
       <div className="farm3d-plot-info">
         <div className="farm3d-panel-header">
-          <span className="farm3d-panel-icon">📋</span>
           <h3 className="farm3d-panel-title">Plot Info</h3>
         </div>
         <div className="farm3d-plot-empty">
-          <span className="farm3d-plot-empty__icon">🗺️</span>
           <p>Click a plot on the farm to view its details</p>
         </div>
       </div>
@@ -56,14 +58,13 @@ export default function PlotInfo() {
   return (
     <div className="farm3d-plot-info">
       <div className="farm3d-panel-header">
-        <span className="farm3d-panel-icon">📋</span>
         <h3 className="farm3d-panel-title">Plot {plot.id}</h3>
       </div>
 
       {/* Crop info */}
       <div className="farm3d-plot-section">
         <div className="farm3d-plot-crop-header">
-          <span className="farm3d-plot-crop-icon">{crop ? crop.icon : '🟫'}</span>
+          {crop && <span className="farm3d-plot-crop-icon">{crop.icon}</span>}
           <div>
             <div className="farm3d-plot-crop-name">{crop ? crop.name : 'Empty Plot'}</div>
             <div className="farm3d-plot-crop-stage">
@@ -77,7 +78,6 @@ export default function PlotInfo() {
       {crop && crop.irrigationType && (
         <div className="farm3d-plot-section">
           <div className="farm3d-irrigation-badge" style={{ borderColor: crop.irrigationType.color }}>
-            <span>{crop.irrigationType.icon}</span>
             <span style={{ color: crop.irrigationType.color }}>{crop.irrigationType.label}</span>
           </div>
         </div>
@@ -88,7 +88,7 @@ export default function PlotInfo() {
         <div className="farm3d-plot-section">
           <div className="farm3d-plot-stat-label">Current Step ({plot.farmingStepIndex + 1}/{totalSteps})</div>
           <div className="farm3d-current-step-badge">
-            <span>{currentStep.label}</span>
+            <span>{removeLeadingSymbol(currentStep.label)}</span>
           </div>
           <p className="farm3d-step-desc-text">{currentStep.desc}</p>
           {/* Overall progress */}
@@ -111,11 +111,10 @@ export default function PlotInfo() {
         <div className="farm3d-plot-section">
           <div className="farm3d-plot-stat-label">Borewell</div>
           <div className={`farm3d-borewell-status-badge ${state.borewellActive ? 'active' : ''}`}>
-            <span>{state.borewellActive ? '🟢' : '🔴'}</span>
             <span>{state.borewellActive ? 'Connected & Flowing' : 'OFF'}</span>
           </div>
           {crop.needsBorewell && !state.borewellActive && (
-            <p className="farm3d-warning-text">⚠️ This crop needs the borewell!</p>
+            <p className="farm3d-warning-text">This crop needs the borewell!</p>
           )}
         </div>
       )}
@@ -124,8 +123,7 @@ export default function PlotInfo() {
       {plot.needsAction && currentStep && (
         <div className="farm3d-plot-section">
           <div className="farm3d-next-action-badge">
-            <span>👨‍🌾</span>
-            <span>Next: {currentStep.label}</span>
+            <span>Next: {removeLeadingSymbol(currentStep.label)}</span>
           </div>
         </div>
       )}
@@ -133,7 +131,6 @@ export default function PlotInfo() {
       {/* Stats grid */}
       <div className="farm3d-plot-stats">
         <div className="farm3d-plot-stat">
-          <div className="farm3d-plot-stat-icon">💧</div>
           <div className="farm3d-plot-stat-data">
             <div className="farm3d-plot-stat-value">{Math.round(plot.soilMoisture)}%</div>
             <div className="farm3d-plot-stat-label">Soil Moisture</div>
@@ -144,7 +141,6 @@ export default function PlotInfo() {
         </div>
 
         <div className="farm3d-plot-stat">
-          <div className="farm3d-plot-stat-icon">🌍</div>
           <div className="farm3d-plot-stat-data">
             <div className="farm3d-plot-stat-value" style={{ color: soilQ.color }}>{soilQ.label}</div>
             <div className="farm3d-plot-stat-label">Soil Quality</div>
@@ -155,7 +151,6 @@ export default function PlotInfo() {
         </div>
 
         <div className="farm3d-plot-stat">
-          <div className="farm3d-plot-stat-icon">{healthInfo.icon}</div>
           <div className="farm3d-plot-stat-data">
             <div className="farm3d-plot-stat-value" style={{ color: healthInfo.color }}>{healthInfo.label}</div>
             <div className="farm3d-plot-stat-label">Health</div>
@@ -166,7 +161,6 @@ export default function PlotInfo() {
         </div>
 
         <div className="farm3d-plot-stat">
-          <div className="farm3d-plot-stat-icon">🟫</div>
           <div className="farm3d-plot-stat-data">
             <div className="farm3d-plot-stat-value" style={{ textTransform: 'capitalize' }}>{plot.soilState}</div>
             <div className="farm3d-plot-stat-label">Soil State</div>

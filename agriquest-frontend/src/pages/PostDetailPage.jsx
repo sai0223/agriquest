@@ -26,7 +26,7 @@ export default function PostDetailPage() {
   const submitAnswer = async e => {
     e.preventDefault();
     if (!user || !text.trim()) return;
-    await communityAPI.addAnswer(id, { userId: user.id, answerText: text });
+    await communityAPI.addAnswer(id, { answerText: text });
     setText('');
     load();
   };

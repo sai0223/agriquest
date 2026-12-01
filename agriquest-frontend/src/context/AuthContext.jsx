@@ -7,21 +7,14 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // On mount: validate any stored session against the backend
+  // The server-side session is the source of truth; cached browser data is not authentication.
   useEffect(() => {
     const validateSession = async () => {
-      const saved = localStorage.getItem('agriquest_user');
-      if (!saved) { setLoading(false); return; }
-
+      localStorage.removeItem('agriquest_user');
       try {
-        const stored = JSON.parse(saved);
-        const res = await authAPI.getUser(stored.id);
-        const fresh = res.data;
-        setUser(fresh);
-        localStorage.setItem('agriquest_user', JSON.stringify(fresh));
-      } catch (e) {
-        // Backend unreachable or user deleted — clear stale session
-        localStorage.removeItem('agriquest_user');
+        const res = await authAPI.me();
+        setUser(res.data);
+      } catch {
         setUser(null);
       } finally {
         setLoading(false);
@@ -31,34 +24,35 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = async (email, password) => {
+    await authAPI.csrf();
     const res = await authAPI.login({ email, password });
     const u = res.data;
     setUser(u);
-    localStorage.setItem('agriquest_user', JSON.stringify(u));
     return u;
   };
 
   const register = async (name, email, password, role) => {
+    await authAPI.csrf();
     const res = await authAPI.register({ name, email, password, role });
     const u = res.data;
     setUser(u);
-    localStorage.setItem('agriquest_user', JSON.stringify(u));
     return u;
   };
 
-  const logout = () => {
-    setUser(null);
-    localStorage.removeItem('agriquest_user');
+  const logout = async () => {
+    try {
+      await authAPI.logout();
+    } finally {
+      setUser(null);
+      localStorage.removeItem('agriquest_user');
+    }
   };
 
   const refreshUser = async () => {
     if (!user) return;
-    try {
-      const res = await authAPI.getUser(user.id);
-      const updated = res.data;
-      setUser(updated);
-      localStorage.setItem('agriquest_user', JSON.stringify(updated));
-    } catch (e) { /* silent */ }
+    const res = await authAPI.me();
+    setUser(res.data);
+    return res.data;
   };
 
   // Show nothing while validating session (prevents flash of stale data)

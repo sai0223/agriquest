@@ -617,9 +617,8 @@ function SeedModel() {
 export default function Crop3D({ cropId, growthStage, growthProgress, isHarvestable }) {
   const groupRef = useRef();
   const crop = getCropById(cropId);
-  if (!crop) return null;
-
-  const { color, matureColor } = crop;
+  const color = crop?.color ?? '#6b8e23';
+  const matureColor = crop?.matureColor ?? color;
 
   const isRipening = growthStage === GROWTH_STAGES.RIPENING || growthStage === GROWTH_STAGES.HARVESTABLE;
 
@@ -638,19 +637,26 @@ export default function Crop3D({ cropId, growthStage, growthProgress, isHarvesta
   }, [growthStage]);
 
   // Animate
-  useFrame((_, delta) => {
+  useFrame(({ clock }, delta) => {
     if (!groupRef.current) return;
     const currentScale = groupRef.current.scale.x;
     const newScale = currentScale + (targetScale - currentScale) * Math.min(delta * 3, 1);
     groupRef.current.scale.setScalar(newScale);
 
+    const windStrength = Math.min(newScale, 1) * 0.018;
+    const windPhase = clock.elapsedTime * 1.35 + cropId.length * 0.7;
+    groupRef.current.rotation.z = Math.sin(windPhase) * windStrength;
+    groupRef.current.rotation.x = Math.cos(windPhase * 0.8) * windStrength * 0.45;
+
     if (isHarvestable) {
-      groupRef.current.position.y = Math.sin(Date.now() * 0.003) * 0.02;
+      groupRef.current.position.y = Math.sin(clock.elapsedTime * 2.4 + cropId.length) * 0.02;
     }
   });
 
   // Determine which model to show based on crop type + stage
   const renderCropModel = () => {
+    if (!crop) return null;
+
     // During ploughing, show nothing (soil only)
     if (growthStage === GROWTH_STAGES.PLOUGHING) return null;
 

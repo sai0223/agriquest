@@ -7,6 +7,7 @@ import React, { useRef, useMemo, useEffect, useCallback } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useFarmState, FARMER_IDLE_POSITION } from '../simulation/farmState.jsx';
+import FarmAsset from './FarmAsset.jsx';
 
 /* ─── Config ──────────────────────────────────────────────── */
 const WALK_SPEED = 3.5;       // units per second
@@ -439,11 +440,19 @@ export default function Farmer3D() {
 
   return (
     <group ref={groupRef} position={[...FARMER_IDLE_POSITION]} scale={1.3}>
-      <FarmerHead />
-      <FarmerBody />
-      <FarmerArms ref={partsRef} />
-      <FarmerLegs ref={partsRef} />
-      <FarmerTool action={currentAction} />
+      <FarmAsset
+        src="/assets/farm/farmer.glb"
+        scale={1}
+        fallback={(
+          <>
+            <FarmerHead />
+            <FarmerBody />
+            <FarmerArms ref={partsRef} />
+            <FarmerLegs ref={partsRef} />
+            <FarmerTool action={currentAction} />
+          </>
+        )}
+      />
 
       {/* Shadow circle under feet */}
       <mesh position={[0, 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>

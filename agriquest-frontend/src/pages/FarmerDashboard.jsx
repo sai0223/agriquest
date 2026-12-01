@@ -10,7 +10,7 @@ export default function FarmerDashboard() {
 
   useEffect(() => {
     if (!user) return;
-    gamificationAPI.getStats(user.id).then(r => setStats(r.data)).catch(() => {});
+    gamificationAPI.getStats().then(r => setStats(r.data)).catch(() => {});
     diaryAPI.getFarmer(user.id).then(r => setDiaryEntries(r.data)).catch(() => {});
   }, [user]);
 

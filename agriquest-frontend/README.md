@@ -2,6 +2,22 @@
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
+## Optional farm assets
+
+Place local GLB files in `public/assets/farm/`:
+
+- `farmhouse.glb`
+- `tractor.glb`
+- `farmer.glb`
+
+Enable them for the farm scene with the Vite environment variable:
+
+```text
+VITE_ENABLE_FARM_ASSETS=true
+```
+
+The procedural farmhouse and tractor remain the automatic fallback when the flag is disabled or an asset cannot load.
+
 Currently, two official plugins are available:
 
 - [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)

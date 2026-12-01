@@ -11,6 +11,7 @@ import FarmControls from '../farm3d/components/FarmControls.jsx';
 import PlotInfo from '../farm3d/components/PlotInfo.jsx';
 import FarmStatistics from '../farm3d/components/FarmStatistics.jsx';
 import { getCropById } from '../farm3d/data/cropData.js';
+import { useAuth } from '../context/AuthContext';
 
 /* ─── Notification Toast ──────────────────────────────────── */
 function NotificationToasts() {
@@ -55,20 +56,30 @@ function LeftPanel() {
         <button
           className={`farm3d-sidebar__tab${activeTab === 'crops' ? ' active' : ''}`}
           onClick={() => setActiveTab('crops')}
+          aria-expanded={activeTab === 'crops'}
         >
-          🌱 Crops
+          Crops
         </button>
         <button
           className={`farm3d-sidebar__tab${activeTab === 'actions' ? ' active' : ''}`}
           onClick={() => setActiveTab('actions')}
+          aria-expanded={activeTab === 'actions'}
         >
-          🛠️ Actions
+          Actions
         </button>
       </div>
 
       <div className="farm3d-sidebar__content">
-        {activeTab === 'crops' && <CropSelector />}
-        {activeTab === 'actions' && <FarmControls />}
+        <div className={`farm3d-sidebar__panel${activeTab === 'crops' ? ' active' : ''}`}>
+          <div className="farm3d-sidebar__panel-inner">
+            <CropSelector />
+          </div>
+        </div>
+        <div className={`farm3d-sidebar__panel${activeTab === 'actions' ? ' active' : ''}`}>
+          <div className="farm3d-sidebar__panel-inner">
+            <FarmControls />
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -114,7 +125,7 @@ function FarmLayout() {
 
 /* ─── Toolbar with borewell indicator ─────────────────────── */
 function Toolbar() {
-  const { state, actions } = useFarmState();
+  const { state, actions, workspaceStatus, retrySave } = useFarmState();
 
   return (
     <div className="farm3d-toolbar">
@@ -123,6 +134,18 @@ function Toolbar() {
         <span className="farm3d-toolbar__badge">Realistic Simulation</span>
       </div>
       <div className="farm3d-toolbar__right">
+        <span role="status" aria-live="polite">
+          {workspaceStatus === 'pending'
+            ? 'Changes pending...'
+            : workspaceStatus === 'saving'
+              ? 'Saving farm...'
+              : workspaceStatus === 'save-error'
+                ? 'Save failed'
+                : 'Farm saved'}
+        </span>
+        {workspaceStatus === 'save-error' && (
+          <button className="btn btn-outline btn-sm" onClick={retrySave}>Retry save</button>
+        )}
         {/* Borewell status indicator */}
         <div
           className={`farm3d-toolbar__borewell ${state.borewellActive ? 'active' : ''}`}
@@ -154,29 +177,29 @@ function BottomBar() {
   return (
     <div className="farm3d-bottom-bar">
       <span className="farm3d-bottom-bar__item">
-        🗺️ Plots: <strong>{Object.values(state.plots).filter(p => p.cropId).length}/{Object.keys(state.plots).length}</strong>
+        Plots: <strong>{Object.values(state.plots).filter(p => p.cropId).length}/{Object.keys(state.plots).length}</strong>
       </span>
       {selectedPlot && (
         <span className="farm3d-bottom-bar__item">
-          📍 <strong className="text-green">{selectedPlot.id}</strong>
+          <strong className="text-green">{selectedPlot.id}</strong>
         </span>
       )}
       {crop && (
         <span className="farm3d-bottom-bar__item">
-          {crop.icon} <strong className="text-amber">{crop.name}</strong>
+          <strong className="text-amber">{crop.name}</strong>
           <span style={{ marginLeft: 4, fontSize: '0.7rem', opacity: 0.7 }}>
             Step {selectedPlot.farmingStepIndex + 1}/{crop.farmingSteps.length}
           </span>
         </span>
       )}
       <span className="farm3d-bottom-bar__item">
-        🚰 <strong className={state.borewellActive ? 'text-sky' : 'text-danger'}>{state.borewellActive ? 'ON' : 'OFF'}</strong>
+        Borewell <strong className={state.borewellActive ? 'text-sky' : 'text-danger'}>{state.borewellActive ? 'ON' : 'OFF'}</strong>
       </span>
       <span className="farm3d-bottom-bar__item">
-        ⚡ <strong>{state.growthSpeed}x</strong>
+        Speed <strong>{state.growthSpeed}x</strong>
       </span>
       <span className="farm3d-bottom-bar__item">
-        💰 <strong className="text-green">₹{state.totalProfit}</strong>
+        Profit <strong className="text-green">₹{state.totalProfit}</strong>
       </span>
     </div>
   );
@@ -184,8 +207,10 @@ function BottomBar() {
 
 /* ─── Exported Page Component ─────────────────────────────── */
 export default function VirtualFarmPage() {
+  const { user } = useAuth();
+
   return (
-    <FarmStateProvider>
+    <FarmStateProvider key={user.id}>
       <FarmLayout />
     </FarmStateProvider>
   );
