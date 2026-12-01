@@ -35,7 +35,7 @@ export default function TopicPage() {
 
   const submitQuiz = async () => {
     if (!user) return;
-    const res = await learningAPI.submitQuiz(activeQuiz.id, user.id, answers);
+    const res = await learningAPI.submitQuiz(activeQuiz.id, answers);
     setResult(res.data);
     setSubmitted(true);
   };

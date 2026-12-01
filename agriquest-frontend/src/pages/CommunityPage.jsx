@@ -27,7 +27,7 @@ export default function CommunityPage() {
   const submit = async e => {
     e.preventDefault();
     if (!user) { navigate('/login'); return; }
-    await communityAPI.createPost({ ...form, userId: user.id });
+    await communityAPI.createPost(form);
     setForm({ title: '', questionText: '', category: 'GENERAL' });
     setShowForm(false);
     load();

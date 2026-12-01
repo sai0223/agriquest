@@ -22,7 +22,7 @@ export default function DiaryPage() {
   const submit = async e => {
     e.preventDefault();
     if (!user) return;
-    await diaryAPI.create({ ...form, farmerId: user.id });
+    await diaryAPI.create(form);
     setForm({ crop: '', dayStage: '', notes: '', photoUrl: '' });
     setShowForm(false);
     load();

@@ -2,11 +2,15 @@
    Farm State — Central state management for realistic farming
    Supports borewell toggle, crop-specific step workflows
    ═══════════════════════════════════════════════════════════════ */
-import { createContext, useContext, useReducer, useCallback, useMemo } from 'react';
+import { createContext, useContext, useReducer, useCallback, useMemo, useRef, useState, useEffect } from 'react';
+import { farmAPI } from '../../api';
 import {
   GROWTH_STAGES, STEP_TYPES, getCropById,
   getGrowthStageFromStep, getFarmingProgress, getSoilQualityFromValue
 } from '../data/cropData.js';
+
+const WORKSPACE_VERSION = 1;
+const WORKSPACE_SAVE_DELAY_MS = 1500;
 
 /* ─── Grid setup ──────────────────────────────────────────── */
 const ROWS = 4;
@@ -95,6 +99,86 @@ const initialState = {
   },
 };
 
+function createWorkspacePayload(state) {
+  return {
+    version: WORKSPACE_VERSION,
+    state: {
+      plots: state.plots,
+      selectedPlotId: state.selectedPlotId,
+      selectedCropId: state.selectedCropId,
+      growthSpeed: state.growthSpeed,
+      totalHarvested: state.totalHarvested,
+      totalProfit: state.totalProfit,
+      borewellActive: state.borewellActive,
+      borewellWaterLevel: state.borewellWaterLevel,
+    },
+  };
+}
+
+function restoreWorkspaceState(state, workspace) {
+  const saved = workspace?.state;
+  if (
+    workspace?.version !== WORKSPACE_VERSION ||
+    !saved ||
+    !saved.plots ||
+    typeof saved.plots !== 'object' ||
+    Array.isArray(saved.plots)
+  ) {
+    throw new Error('Saved farm data has an unsupported format.');
+  }
+
+  const plots = Object.fromEntries(Object.entries(state.plots).map(([plotId, emptyPlot]) => {
+    const savedPlot = saved.plots[plotId];
+    if (!savedPlot) return [plotId, emptyPlot];
+    if (typeof savedPlot !== 'object' || Array.isArray(savedPlot)) {
+      throw new Error(`Saved farm plot ${plotId} is invalid.`);
+    }
+
+    const crop = savedPlot.cropId ? getCropById(savedPlot.cropId) : null;
+    if (savedPlot.cropId && !crop) {
+      throw new Error(`Saved farm plot ${plotId} references an unknown crop.`);
+    }
+    if (
+      crop &&
+      (!Number.isInteger(savedPlot.farmingStepIndex) ||
+        savedPlot.farmingStepIndex < -1 ||
+        savedPlot.farmingStepIndex > crop.farmingSteps.length)
+    ) {
+      throw new Error(`Saved farm plot ${plotId} has an invalid farming step.`);
+    }
+
+    return [plotId, { ...emptyPlot, ...savedPlot, id: plotId, row: emptyPlot.row, col: emptyPlot.col }];
+  }));
+  const selectedCropId = saved.selectedCropId && getCropById(saved.selectedCropId)
+    ? saved.selectedCropId
+    : null;
+
+  return {
+    ...state,
+    plots,
+    selectedPlotId: Object.hasOwn(plots, saved.selectedPlotId) ? saved.selectedPlotId : null,
+    selectedCropId,
+    plantingMode: selectedCropId !== null,
+    growthSpeed: Number.isFinite(saved.growthSpeed)
+      ? Math.min(5, Math.max(1, saved.growthSpeed))
+      : state.growthSpeed,
+    totalHarvested: Number.isFinite(saved.totalHarvested)
+      ? Math.max(0, saved.totalHarvested)
+      : state.totalHarvested,
+    totalProfit: Number.isFinite(saved.totalProfit)
+      ? Math.max(0, saved.totalProfit)
+      : state.totalProfit,
+    borewellActive: Boolean(saved.borewellActive),
+    borewellFlowProgress: 0,
+    borewellWaterLevel: Number.isFinite(saved.borewellWaterLevel)
+      ? Math.min(1, Math.max(0, saved.borewellWaterLevel))
+      : state.borewellWaterLevel,
+    notifications: [],
+    activeToolMode: null,
+    farmerState: initialState.farmerState,
+  };
+}
+
 /* ─── Helper: Get the next required action for a plot ──────── */
 function getNextStepInfo(plot) {
   if (!plot.cropId) return null;
@@ -108,6 +192,9 @@ function getNextStepInfo(plot) {
 /* ─── Reducer ─────────────────────────────────────────────── */
 function farmReducer(state, action) {
   switch (action.type) {
+    case 'RESTORE_WORKSPACE':
+      return action.state;
+
     case 'SELECT_PLOT':
       return { ...state, selectedPlotId: action.plotId };
 
@@ -704,6 +791,15 @@ const FarmStateContext = createContext(null);
 
 export function FarmStateProvider({ children }) {
   const [state, dispatch] = useReducer(farmReducer, initialState);
+  const [workspaceStatus, setWorkspaceStatus] = useState('loading');
+  const workspaceSnapshot = useMemo(() => JSON.stringify(createWorkspacePayload(state)), [state]);
+  const workspaceSnapshotRef = useRef(workspaceSnapshot);
+  const stateRef = useRef(state);
+  const lastSavedSnapshotRef = useRef(null);
+  const saveTimerRef = useRef(null);
+  const loadRequestRef = useRef(0);
+  workspaceSnapshotRef.current = workspaceSnapshot;
+  stateRef.current = state;
 
   const actions = useMemo(() => ({
     selectPlot: (plotId) => dispatch({ type: 'SELECT_PLOT', plotId }),
@@ -733,8 +829,90 @@ export function FarmStateProvider({ children }) {
     farmerReturnedHome: () => dispatch({ type: 'FARMER_RETURNED_HOME' }),
   }), []);
 
+  const loadWorkspace = useCallback(async () => {
+    const requestId = ++loadRequestRef.current;
+    setWorkspaceStatus('loading');
+    try {
+      const response = await farmAPI.getWorkspace();
+      if (requestId !== loadRequestRef.current) return;
+
+      if (response.status === 204) {
+        lastSavedSnapshotRef.current = null;
+      } else {
+        const restoredState = restoreWorkspaceState(stateRef.current, response.data);
+        const restoredSnapshot = JSON.stringify(createWorkspacePayload(restoredState));
+        dispatch({ type: 'RESTORE_WORKSPACE', state: restoredState });
+        workspaceSnapshotRef.current = restoredSnapshot;
+        lastSavedSnapshotRef.current = restoredSnapshot;
+      }
+      setWorkspaceStatus('ready');
+    } catch {
+      if (requestId === loadRequestRef.current) setWorkspaceStatus('load-error');
+    }
+  }, []);
+
+  useEffect(() => {
+    loadWorkspace();
+    return () => {
+      loadRequestRef.current += 1;
+    };
+  }, [loadWorkspace]);
+
+  const retrySave = useCallback(async () => {
+    const snapshot = workspaceSnapshotRef.current;
+    setWorkspaceStatus('saving');
+    try {
+      await farmAPI.saveWorkspace(JSON.parse(snapshot));
+      lastSavedSnapshotRef.current = snapshot;
+      setWorkspaceStatus('ready');
+    } catch {
+      setWorkspaceStatus('save-error');
+    }
+  }, []);
+
+  useEffect(() => {
+    if (
+      workspaceStatus !== 'ready' ||
+      workspaceSnapshot === lastSavedSnapshotRef.current ||
+      saveTimerRef.current !== null
+    ) {
+      return;
+    }
+
+    setWorkspaceStatus('pending');
+    saveTimerRef.current = setTimeout(async () => {
+      saveTimerRef.current = null;
+      const snapshot = workspaceSnapshotRef.current;
+      setWorkspaceStatus('saving');
+      try {
+        await farmAPI.saveWorkspace(JSON.parse(snapshot));
+        lastSavedSnapshotRef.current = snapshot;
+        setWorkspaceStatus('ready');
+      } catch {
+        setWorkspaceStatus('save-error');
+      }
+    }, WORKSPACE_SAVE_DELAY_MS);
+  }, [workspaceSnapshot, workspaceStatus]);
+
+  useEffect(() => () => {
+    if (saveTimerRef.current !== null) clearTimeout(saveTimerRef.current);
+  }, []);
+
+  if (workspaceStatus === 'loading') {
+    return <div role="status" className="farm3d-workspace-message">Loading your saved farm...</div>;
+  }
+
+  if (workspaceStatus === 'load-error') {
+    return (
+      <div role="alert" className="farm3d-workspace-message">
+        <p>Could not load your saved farm. Check your connection and try again.</p>
+        <button className="btn btn-outline btn-sm" onClick={loadWorkspace}>Retry</button>
+      </div>
+    );
+  }
+
   return (
-    <FarmStateContext.Provider value={{ state, actions }}>
+    <FarmStateContext.Provider value={{ state, actions, workspaceStatus, retrySave }}>
       {children}
     </FarmStateContext.Provider>
   );

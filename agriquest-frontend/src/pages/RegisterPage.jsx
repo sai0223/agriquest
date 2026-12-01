@@ -2,11 +2,34 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
+function getRegistrationError(error) {
+  const response = error.response;
+  const serverMessage = response?.data?.message;
+  if (serverMessage) return serverMessage;
+
+  const validationErrors = response?.data?.errors;
+  if (validationErrors && typeof validationErrors === 'object') {
+    const messages = Object.entries(validationErrors)
+      .filter((entry) => typeof entry[1] === 'string')
+      .map(([field, message]) => `${field}: ${message}`);
+    if (messages.length > 0) return messages.join(' ');
+  }
+
+  if (!response) {
+    return 'Could not reach the AgriQuest server. Make sure the backend is running and try again.';
+  }
+  if (response.status === 403) {
+    return 'The request was rejected. Refresh the page and try again.';
+  }
+  return `Registration failed (HTTP ${response.status}). Please try again.`;
+}
+
 export default function RegisterPage() {
   const [params] = useSearchParams();
+  const requestedRole = params.get('role');
   const [form, setForm] = useState({
     name: '', email: '', password: '',
-    role: params.get('role') || 'STUDENT'
+    role: ['STUDENT', 'FARMER'].includes(requestedRole) ? requestedRole : 'STUDENT'
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -24,7 +47,7 @@ export default function RegisterPage() {
       const user = await register(form.name, form.email, form.password, form.role);
       navigate(user.role === 'FARMER' ? '/farmer/dashboard' : user.role === 'TEACHER' ? '/teacher/dashboard' : '/dashboard');
     } catch (err) {
-      setError(err.response?.data?.message || 'Registration failed. Try again.');
+      setError(getRegistrationError(err));
     } finally {
       setLoading(false);
     }
@@ -33,7 +56,6 @@ export default function RegisterPage() {
   const ROLES = [
     { value: 'STUDENT', label: '🎓 Student', desc: 'Learn farming through simulation' },
     { value: 'FARMER', label: '👨‍🌾 Farmer', desc: 'Share experience, track sustainability' },
-    { value: 'TEACHER', label: '📋 Teacher', desc: 'Assign modules, monitor students' },
   ];
 
   return (
@@ -56,7 +78,7 @@ export default function RegisterPage() {
             {/* Role selector */}
             <div className="mb-4">
               <label className="section-label">I am a...</label>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 8, marginTop: 8 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 8, marginTop: 8 }}>
                 {ROLES.map(r => (
                   <div
                     key={r.value}
@@ -97,7 +119,7 @@ export default function RegisterPage() {
                 background: 'rgba(248,81,73,0.1)', border: '1px solid var(--clr-danger)',
                 borderRadius: 'var(--radius-sm)', padding: '10px 14px', marginBottom: 16,
                 color: 'var(--clr-danger)', fontSize: '0.85rem'
-              }}>{error}</div>
+              }} role="alert">{error}</div>
             )}
 
             <button type="submit" className="btn btn-primary w-full" disabled={loading}>

@@ -1,13 +1,14 @@
 package com.agriquest.agriquest_backend.controller;
 
 import com.agriquest.agriquest_backend.entity.*;
+import com.agriquest.agriquest_backend.security.AuthenticatedUser;
 import com.agriquest.agriquest_backend.service.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -18,9 +19,9 @@ public class CommunityController {
 
     private final CommunityService communityService;
 
-    public record CreatePostRequest(@NotNull Long userId, @NotBlank String title,
+    public record CreatePostRequest(@NotBlank String title,
                                     @NotBlank String questionText, String category) {}
-    public record CreateAnswerRequest(@NotNull Long userId, @NotBlank String answerText) {}
+    public record CreateAnswerRequest(@NotBlank String answerText) {}
 
     @GetMapping("/posts")
     public ResponseEntity<List<CommunityPost>> getPosts(
@@ -35,9 +36,12 @@ public class CommunityController {
     }
 
     @PostMapping("/posts")
-    public ResponseEntity<CommunityPost> createPost(@Valid @RequestBody CreatePostRequest req) {
+    public ResponseEntity<CommunityPost> createPost(
+            @Valid @RequestBody CreatePostRequest req,
+            @AuthenticationPrincipal AuthenticatedUser principal
+    ) {
         return ResponseEntity.status(HttpStatus.CREATED).body(
-                communityService.createPost(req.userId(), req.title(), req.questionText(), req.category()));
+                communityService.createPost(principal.id(), req.title(), req.questionText(), req.category()));
     }
 
     @GetMapping("/posts/{id}/answers")
@@ -48,9 +52,10 @@ public class CommunityController {
     @PostMapping("/posts/{id}/answers")
     public ResponseEntity<CommunityAnswer> addAnswer(
             @PathVariable Long id,
-            @Valid @RequestBody CreateAnswerRequest req) {
+            @Valid @RequestBody CreateAnswerRequest req,
+            @AuthenticationPrincipal AuthenticatedUser principal) {
         return ResponseEntity.status(HttpStatus.CREATED).body(
-                communityService.addAnswer(id, req.userId(), req.answerText()));
+                communityService.addAnswer(id, principal.id(), req.answerText()));
     }
 
     @PostMapping("/answers/{id}/upvote")

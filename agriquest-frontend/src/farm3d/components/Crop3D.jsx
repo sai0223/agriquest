@@ -617,9 +617,8 @@ function SeedModel() {
 export default function Crop3D({ cropId, growthStage, growthProgress, isHarvestable }) {
   const groupRef = useRef();
   const crop = getCropById(cropId);
-  if (!crop) return null;
-
-  const { color, matureColor } = crop;
+  const color = crop?.color ?? '#6b8e23';
+  const matureColor = crop?.matureColor ?? color;
 
   const isRipening = growthStage === GROWTH_STAGES.RIPENING || growthStage === GROWTH_STAGES.HARVESTABLE;
 
@@ -656,6 +655,8 @@ export default function Crop3D({ cropId, growthStage, growthProgress, isHarvesta
 
   // Determine which model to show based on crop type + stage
   const renderCropModel = () => {
+    if (!crop) return null;
+
     // During ploughing, show nothing (soil only)
     if (growthStage === GROWTH_STAGES.PLOUGHING) return null;
 

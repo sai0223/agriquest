@@ -56,9 +56,9 @@ function RidgedSoil() {
 function FloodedWaterLayer({ active }) {
   const meshRef = useRef();
 
-  useFrame(() => {
+  useFrame(({ clock }) => {
     if (meshRef.current && active) {
-      meshRef.current.position.y = PLOT_HEIGHT / 2 + 0.015 + Math.sin(Date.now() * 0.002) * 0.003;
+      meshRef.current.position.y = PLOT_HEIGHT / 2 + 0.015 + Math.sin(clock.elapsedTime * 2.2) * 0.003;
     }
   });
 
@@ -275,7 +275,7 @@ export default function FarmPlot({ plot }) {
             emissive="#4caf50"
             emissiveIntensity={1.0}
             transparent
-            opacity={0.4 + Math.sin(Date.now() * 0.005) * 0.2}
+            opacity={0.4 + Math.sin(performance.now() * 0.005) * 0.2}
           />
         </mesh>
       )}
@@ -287,7 +287,7 @@ export default function FarmPlot({ plot }) {
           <meshStandardMaterial
             color="#ffa726"
             emissive="#ffa726"
-            emissiveIntensity={1.0 + Math.sin(Date.now() * 0.005) * 0.5}
+            emissiveIntensity={1.0 + Math.sin(performance.now() * 0.005) * 0.5}
             transparent
             opacity={0.8}
           />

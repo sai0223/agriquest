@@ -11,6 +11,7 @@ import FarmControls from '../farm3d/components/FarmControls.jsx';
 import PlotInfo from '../farm3d/components/PlotInfo.jsx';
 import FarmStatistics from '../farm3d/components/FarmStatistics.jsx';
 import { getCropById } from '../farm3d/data/cropData.js';
+import { useAuth } from '../context/AuthContext';
 
 /* ─── Notification Toast ──────────────────────────────────── */
 function NotificationToasts() {
@@ -124,7 +125,7 @@ function FarmLayout() {
 
 /* ─── Toolbar with borewell indicator ─────────────────────── */
 function Toolbar() {
-  const { state, actions } = useFarmState();
+  const { state, actions, workspaceStatus, retrySave } = useFarmState();
 
   return (
     <div className="farm3d-toolbar">
@@ -133,6 +134,18 @@ function Toolbar() {
         <span className="farm3d-toolbar__badge">Realistic Simulation</span>
       </div>
       <div className="farm3d-toolbar__right">
+        <span role="status" aria-live="polite">
+          {workspaceStatus === 'pending'
+            ? 'Changes pending...'
+            : workspaceStatus === 'saving'
+              ? 'Saving farm...'
+              : workspaceStatus === 'save-error'
+                ? 'Save failed'
+                : 'Farm saved'}
+        </span>
+        {workspaceStatus === 'save-error' && (
+          <button className="btn btn-outline btn-sm" onClick={retrySave}>Retry save</button>
+        )}
         {/* Borewell status indicator */}
         <div
           className={`farm3d-toolbar__borewell ${state.borewellActive ? 'active' : ''}`}
@@ -194,8 +207,10 @@ function BottomBar() {
 
 /* ─── Exported Page Component ─────────────────────────────── */
 export default function VirtualFarmPage() {
+  const { user } = useAuth();
+
   return (
-    <FarmStateProvider>
+    <FarmStateProvider key={user.id}>
       <FarmLayout />
     </FarmStateProvider>
   );

@@ -6,23 +6,34 @@ const api = axios.create({
   baseURL: BASE_URL,
   headers: { 'Content-Type': 'application/json' },
   withCredentials: true,
+  withXSRFToken: true,
+  xsrfCookieName: 'XSRF-TOKEN',
+  xsrfHeaderName: 'X-XSRF-TOKEN',
 });
 
 // ─── Auth ──────────────────────────────────────────────────
 export const authAPI = {
+  csrf:     ()     => api.get('/auth/csrf'),
   register: (data) => api.post('/auth/register', data),
   login:    (data) => api.post('/auth/login', data),
-  getUser:  (id)   => api.get(`/auth/user/${id}`),
+  me:       ()     => api.get('/auth/me'),
+  logout:   ()     => api.post('/auth/logout'),
 };
 
 // ─── Simulation ─────────────────────────────────────────────
 export const simulationAPI = {
-  start:       (userId, crop) => api.post('/simulation/start', { userId, crop }),
+  start:       (crop) => api.post('/simulation/start', { crop }),
   decide:      (id, choiceKey, choiceValue) => api.post(`/simulation/${id}/decide`, { choiceKey, choiceValue }),
   get:         (id)     => api.get(`/simulation/${id}`),
   getHistory:  (id)     => api.get(`/simulation/${id}/history`),
-  getUserSims: (userId) => api.get(`/simulation/user/${userId}`),
+  getUserSims: ()       => api.get('/simulation/mine'),
   stageOptions:()       => api.get('/simulation/stage-options'),
+};
+
+// ─── Virtual Farm Workspace ────────────────────────────────
+export const farmAPI = {
+  getWorkspace:  () => api.get('/farm/workspace'),
+  saveWorkspace: (workspace) => api.put('/farm/workspace', workspace),
 };
 
 // ─── Learning ────────────────────────────────────────────────
@@ -31,17 +42,17 @@ export const learningAPI = {
   getTopic:     (id)       => api.get(`/learning/topics/${id}`),
   getQuizzes:   (topicId)  => api.get(`/learning/topics/${topicId}/quizzes`),
   getQuestions: (quizId)   => api.get(`/learning/quizzes/${quizId}/questions`),
-  submitQuiz:   (quizId, userId, answers) => api.post(`/learning/quizzes/${quizId}/submit`, { userId, answers }),
-  getAttempts:  (userId)   => api.get(`/learning/attempts/${userId}`),
+  submitQuiz:   (quizId, answers) => api.post(`/learning/quizzes/${quizId}/submit`, { answers }),
+  getAttempts:  ()         => api.get('/learning/attempts/mine'),
 };
 
 // ─── Gamification ────────────────────────────────────────────
 export const gamificationAPI = {
   getLeaderboard:  ()       => api.get('/gamification/leaderboard'),
   getFarmerBoard:  ()       => api.get('/gamification/leaderboard/farmers'),
-  getBadges:       (userId) => api.get(`/gamification/badges/${userId}`),
-  getStats:        (userId) => api.get(`/gamification/stats/${userId}`),
-  checkBadges:     (userId) => api.post(`/gamification/check-badges/${userId}`),
+  getBadges:       ()       => api.get('/gamification/badges/me'),
+  getStats:        ()       => api.get('/gamification/stats/me'),
+  checkBadges:     ()       => api.post('/gamification/check-badges'),
 };
 
 // ─── Community ───────────────────────────────────────────────
@@ -64,8 +75,8 @@ export const diaryAPI = {
 
 // ─── AI Chat ─────────────────────────────────────────────────
 export const aiAPI = {
-  chat:       (userId, query) => api.post('/ai/chat', { userId, query }),
-  getHistory: (userId)        => api.get(`/ai/history/${userId}`),
+  chat:       (query) => api.post('/ai/chat', { query }),
+  getHistory: ()      => api.get('/ai/history'),
 };
 
 export const healthAPI = {

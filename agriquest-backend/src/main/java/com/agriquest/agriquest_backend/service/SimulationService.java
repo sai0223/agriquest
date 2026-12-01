@@ -122,9 +122,13 @@ public class SimulationService {
     }
 
     @Transactional
-    public DecisionResult makeDecision(Long simulationId, String choiceKey, String choiceValue) {
-        FarmSimulation sim = simulationRepo.findById(simulationId)
-                .orElseThrow(() -> new ResourceNotFoundException("Simulation not found: " + simulationId));
+    public DecisionResult makeDecision(
+            Long simulationId,
+            Long userId,
+            String choiceKey,
+            String choiceValue
+    ) {
+        FarmSimulation sim = getOwnedSimulation(simulationId, userId);
 
         if (sim.getStatus() != FarmSimulation.SimulationStatus.IN_PROGRESS) {
             throw new BadRequestException("Simulation is already " + sim.getStatus());
@@ -173,17 +177,26 @@ public class SimulationService {
         return new DecisionResult(sim, decision, getNextStageOptions(sim.getCurrentStage()));
     }
 
-    public FarmSimulation getSimulation(Long simulationId) {
-        return simulationRepo.findById(simulationId)
-                .orElseThrow(() -> new ResourceNotFoundException("Simulation not found: " + simulationId));
+    public FarmSimulation getSimulation(Long simulationId, Long userId) {
+        return getOwnedSimulation(simulationId, userId);
     }
 
-    public List<SimulationDecision> getHistory(Long simulationId) {
+    public List<SimulationDecision> getHistory(Long simulationId, Long userId) {
+        getOwnedSimulation(simulationId, userId);
         return decisionRepo.findBySimulationIdOrderByDecidedAtAsc(simulationId);
     }
 
     public List<FarmSimulation> getUserSimulations(Long userId) {
         return simulationRepo.findByUserId(userId);
+    }
+
+    private FarmSimulation getOwnedSimulation(Long simulationId, Long userId) {
+        FarmSimulation simulation = simulationRepo.findById(simulationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Simulation not found: " + simulationId));
+        if (!simulation.getUser().getId().equals(userId)) {
+            throw new ResourceNotFoundException("Simulation not found: " + simulationId);
+        }
+        return simulation;
     }
 
     public Map<String, List<String>> getStageOptions() {

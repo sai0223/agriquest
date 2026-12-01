@@ -10,8 +10,8 @@ export default function StudentDashboard() {
 
   useEffect(() => {
     if (!user) return;
-    gamificationAPI.getStats(user.id).then(r => setStats(r.data)).catch(() => {});
-    gamificationAPI.getBadges(user.id).then(r => setBadges(r.data)).catch(() => {});
+    gamificationAPI.getStats().then(r => setStats(r.data)).catch(() => {});
+    gamificationAPI.getBadges().then(r => setBadges(r.data)).catch(() => {});
   }, [user]);
 
   if (!user) return null;

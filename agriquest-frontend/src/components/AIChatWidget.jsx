@@ -30,7 +30,7 @@ export default function AIChatWidget() {
     setMessages(m => [...m, { role: 'user', text: query }]);
     setLoading(true);
     try {
-      const res = await aiAPI.chat(user.id, query);
+      const res = await aiAPI.chat(query);
       setMessages(m => [...m, { role: 'ai', text: res.data.response }]);
     } catch {
       setMessages(m => [...m, { role: 'ai', text: '⚠️ Unable to reach the AI assistant. Please try again later.' }]);

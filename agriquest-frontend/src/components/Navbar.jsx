@@ -48,10 +48,13 @@ function ProfileDropdown({ user, logout }) {
   const dashboardPath = user.role === 'FARMER' ? '/farmer/dashboard'
     : user.role === 'TEACHER' ? '/teacher/dashboard' : '/dashboard';
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setOpen(false);
-    logout();
-    navigate('/');
+    try {
+      await logout();
+    } finally {
+      navigate('/');
+    }
   };
 
   // XP progress to next level (simple formula: 100 XP per level)
