@@ -4,11 +4,15 @@ import { useAuth } from '../context/AuthContext';
 
 export default function AIChatWidget() {
   const { user } = useAuth();
+  return user ? <ChatPanel key={user.id} user={user} /> : null;
+}
+
+function ChatPanel({ user }) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([
     {
       role: 'ai',
-      text: user?.role === 'FARMER'
+      text: user.role === 'FARMER'
         ? '👨‍🌾 Hi! I\'m your AgriAdvisor. Describe your crop issue and I\'ll help diagnose it.'
         : '🌱 Hi! I\'m AgriBot. Ask me anything about farming — soil, irrigation, pests, or crops!'
     }
@@ -19,9 +23,7 @@ export default function AIChatWidget() {
 
   useEffect(() => {
     if (open) bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, open]);
-
-  if (!user) return null;
+  }, [messages, open, loading]);
 
   const send = async () => {
     if (!input.trim() || loading) return;
@@ -31,9 +33,14 @@ export default function AIChatWidget() {
     setLoading(true);
     try {
       const res = await aiAPI.chat(query);
-      setMessages(m => [...m, { role: 'ai', text: res.data.response }]);
-    } catch {
-      setMessages(m => [...m, { role: 'ai', text: '⚠️ Unable to reach the AI assistant. Please try again later.' }]);
+      const { response, fallbackReason } = res.data;
+      const text = fallbackReason ? `${response}\n\n${fallbackReason}` : response;
+      setMessages(m => [...m, { role: 'ai', text }]);
+    } catch (error) {
+      const text = error.response?.status === 429
+        ? 'AgriBot has reached its request limit. Try again later.'
+        : 'Unable to reach AgriBot. Check your session or try again later.';
+      setMessages(m => [...m, { role: 'ai', text, error: true }]);
     } finally {
       setLoading(false);
     }
@@ -60,10 +67,10 @@ export default function AIChatWidget() {
 
           <div className="chat-messages">
             {messages.map((m, i) => (
-              <div key={i} className={`chat-message ${m.role}`}>{m.text}</div>
+              <div key={i} role={m.error ? 'alert' : undefined} style={{ whiteSpace: 'pre-wrap' }} className={`chat-message ${m.role}`}>{m.text}</div>
             ))}
             {loading && (
-              <div className="chat-message ai" style={{ animation: 'pulse 1s infinite' }}>
+              <div role="status" className="chat-message ai" style={{ animation: 'pulse 1s infinite' }}>
                 Thinking...
               </div>
             )}
@@ -72,13 +79,15 @@ export default function AIChatWidget() {
 
           <div className="chat-input-row">
             <input
+              maxLength={2000}
+              aria-label="Message AgriBot"
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && send()}
               placeholder="Ask a farming question..."
               style={{ fontSize: '0.85rem' }}
             />
-            <button className="btn btn-primary btn-sm" onClick={send} disabled={loading}>
+            <button className="btn btn-primary btn-sm" onClick={send} aria-label="Send message" disabled={loading || !input.trim()}>
               ➤
             </button>
           </div>

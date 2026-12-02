@@ -1,5 +1,6 @@
 package com.agriquest.agriquest_backend;
 
+import static org.hamcrest.Matchers.startsWith;
 import com.agriquest.agriquest_backend.entity.User;
 import com.agriquest.agriquest_backend.exception.ResourceNotFoundException;
 import com.agriquest.agriquest_backend.service.AuthService;
@@ -141,6 +142,15 @@ class AgriquestBackendApplicationTests {
 				.andExpect(jsonPath("$.user.id").value(
 						objectMapper.readTree(loginResult.getResponse().getContentAsString())
 								.get("id").asLong()));
+
+		mockMvc.perform(post("/api/ai/chat").session(session)
+						.cookie(csrfCookie).header("X-XSRF-TOKEN", token)
+						.contentType(APPLICATION_JSON).content("{\"query\":\"nitrogen\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.response", startsWith("[Rule-based fallback] Nitrogen")))
+				.andExpect(jsonPath("$.fallbackReason").value("The running backend has no Groq API key."));
+		mockMvc.perform(get("/api/ai/history").session(session))
+				.andExpect(jsonPath("$[0].query").value("nitrogen"));
 
 		mockMvc.perform(post("/api/auth/logout")
 						.session(session)
