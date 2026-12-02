@@ -5,6 +5,9 @@ import com.agriquest.agriquest_backend.security.AuthenticatedUser;
 import com.agriquest.agriquest_backend.service.AiChatService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import com.agriquest.agriquest_backend.service.AiMentorService;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -18,14 +21,19 @@ public class AiChatController {
 
     private final AiChatService aiChatService;
 
-    public record ChatRequest(@NotBlank String query) {}
+    public record ChatRequest(@NotBlank @Size(max = 2000) String query) {}
 
     @PostMapping("/chat")
     public ResponseEntity<AiChatLog> chat(
             @Valid @RequestBody ChatRequest req,
             @AuthenticationPrincipal AuthenticatedUser principal
     ) {
-        return ResponseEntity.ok(aiChatService.chat(principal.id(), req.query()));
+        return ResponseEntity.ok(aiChatService.chat(principal.id(), req.query().strip()));
+    }
+
+    @ExceptionHandler(AiMentorService.Unavailable.class)
+    public ResponseEntity<Map<String, String>> unavailable(AiMentorService.Unavailable error) {
+        return ResponseEntity.status(error.status()).body(Map.of("message", error.getMessage()));
     }
 
     @GetMapping("/history")

@@ -75,7 +75,7 @@ export const diaryAPI = {
 
 // ─── AI Chat ─────────────────────────────────────────────────
 export const aiAPI = {
-  chat:       (query) => api.post('/ai/chat', { query }),
+  chat:       (query) => api.post('/ai/chat', { query }, { timeout: 35000 }),
   getHistory: ()      => api.get('/ai/history'),
 };
 

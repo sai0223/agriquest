@@ -31,6 +31,10 @@ public class AiChatLog {
     @Column(columnDefinition = "TEXT", nullable = false)
     private String response;
 
+    @Transient
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private String fallbackReason;
+
     @CreationTimestamp
     private LocalDateTime createdAt;
 }
