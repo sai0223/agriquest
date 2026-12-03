@@ -4,25 +4,21 @@
    ═══════════════════════════════════════════════════════════════ */
 import React from 'react';
 import { useFarmState } from '../simulation/farmState.jsx';
-import { GROWTH_STAGES, getCropById, STEP_TYPES } from '../data/cropData.js';
+import { selectedWorkflow } from '../simulation/farmContext.js';
+import { GROWTH_STAGES, STEP_TYPES } from '../data/cropData.js';
 import { getPlotPosition } from './FarmPlot.jsx';
 
 const removeLeadingSymbol = (label) => label.replace(/^\S+\s/, '');
 
 export default function FarmControls() {
   const { state, actions } = useFarmState();
-  const selectedPlot = state.selectedPlotId ? state.plots[state.selectedPlotId] : null;
-
+  const { selectedPlot, crop, currentStep, farmerBusy, canDoStep } = selectedWorkflow(state);
   const hasCrop = selectedPlot?.cropId != null;
-  const crop = hasCrop ? getCropById(selectedPlot.cropId) : null;
-  const farmerBusy = state.farmerState.isMoving || state.farmerState.isPerformingAction;
 
   /* ─── Get current and next step info ────────────────────── */
   const currentStepIndex = selectedPlot?.farmingStepIndex ?? -1;
   const totalSteps = crop?.farmingSteps?.length ?? 0;
-  const currentStep = crop?.farmingSteps?.[currentStepIndex] ?? null;
   const isHarvestable = selectedPlot?.growthStage === GROWTH_STAGES.HARVESTABLE;
-  const canDoStep = hasCrop && selectedPlot.needsAction && !farmerBusy && currentStep;
 
   /* ─── Perform current farming step ──────────────────────── */
   const handlePerformStep = () => {
@@ -122,7 +118,7 @@ export default function FarmControls() {
           </div>
 
           {/* Step-by-step tracker */}
-          <div className="farm3d-step-tracker">
+          <div className="farm3d-step-tracker" data-guide="workflow">
             {crop.farmingSteps.map((step, i) => {
               const isComplete = i < currentStepIndex;
               const isCurrent = i === currentStepIndex;
@@ -131,7 +127,7 @@ export default function FarmControls() {
 
               return (
                 <div
-                  key={i}
+                  key={i} data-guide={step.type === STEP_TYPES.HARVEST ? "workflow-harvest" : undefined}
                   className={`farm3d-step ${isComplete ? 'complete' : ''} ${isCurrent ? 'current' : ''} ${isFuture ? 'future' : ''}`}
                 >
                   <div className="farm3d-step__marker">
@@ -163,7 +159,7 @@ export default function FarmControls() {
           {canDoStep && (
             <button
               className={`farm3d-next-step-btn ${currentStep.needsBorewell && !state.borewellActive ? 'disabled' : ''}`}
-              onClick={handlePerformStep}
+              data-guide={currentStep.type} onClick={handlePerformStep}
               disabled={farmerBusy || (currentStep.needsBorewell && !state.borewellActive)}
             >
               <span className="farm3d-next-step-btn__icon">

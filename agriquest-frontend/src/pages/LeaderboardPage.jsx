@@ -1,3 +1,4 @@
+import { useTutorPage } from '../context/tutor';
 import React, { useEffect, useState } from 'react';
 import { gamificationAPI } from '../api';
 import { useAuth } from '../context/AuthContext';
@@ -8,6 +9,7 @@ export default function LeaderboardPage() {
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  useTutorPage(() => ({ activity: { tab, loading, visibleCount: Math.min(20,list.length) } }));
   useEffect(() => {
     setLoading(true);
     const fn = tab === 'students' ? gamificationAPI.getLeaderboard : gamificationAPI.getFarmerBoard;
@@ -46,7 +48,7 @@ export default function LeaderboardPage() {
                   {u.name?.[0]?.toUpperCase()}
                 </div>
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 600 }}>
+                  <div data-capture-private="" style={{ fontWeight: 600 }}>
                     {u.name}
                     {user?.id === u.id && <span className="badge badge-green" style={{ marginLeft: 8 }}>You</span>}
                   </div>

@@ -1,3 +1,4 @@
+import { useTutorPage } from '../context/tutor';
 import React, { useState } from 'react';
 
 // ─── Mini Game: Match Crop to Season ─────────────────────────
@@ -177,6 +178,7 @@ const GAMES = [
 
 export default function MiniGamesPage() {
   const [active, setActive] = useState(null);
+  useTutorPage(() => ({ activity: { game: active ?? 'menu' } }));
   const Game = GAMES.find(g => g.id === active)?.component;
 
   return (

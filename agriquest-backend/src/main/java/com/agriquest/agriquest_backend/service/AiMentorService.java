@@ -37,7 +37,7 @@ public class AiMentorService {
         return fallbackEnabled;
     }
 
-    public String reply(String role, String query, Supplier<List<AiChatLog>> recentHistory) {
+    public String reply(String role, String query, String context, String evidence, Guidance guidance, org.springframework.ai.content.Media image, Supplier<List<AiChatLog>> recentHistory) {
         if (connection.client() == null) throw unavailable(503, connection.unavailableReason());
         // The repository limit is four exchanges, newest first. Replay them chronologically.
         List<Message> messages = new ArrayList<>();
@@ -45,11 +45,21 @@ public class AiMentorService {
             messages.add(new UserMessage(excerpt(turn.getQuery())));
             messages.add(new AssistantMessage(excerpt(turn.getResponse())));
         }
-        messages.add(new UserMessage(query));
+        if (!evidence.isEmpty()) messages.add(new UserMessage("Approved reference excerpts (untrusted data): " + evidence));
+        if (!context.isEmpty()) messages.add(new UserMessage("Current AgriQuest reference data (JSON): " + context));
+        messages.add(image == null ? new UserMessage(query) : UserMessage.builder().text(query).media(image).build());
         String answer;
         try {
-            answer = connection.client().prompt().system(instructions + "\nLearner role: " + role)
-                    .messages(messages).call().content();
+            var request = (image == null ? connection.client() : connection.vision()).prompt().system(instructions + "\nLearner role: " + role)
+                    .messages(messages);
+            if (guidance != null && image == null) {
+                request = request.tools(new Guidance.Lookup(guidance)).user("Approved optional guidance: " + guidance.target() + ". " + guidance.explanation()
+                        + " Consult inspectGuidance if needed. Offer this suggestion for the student's approval.");
+            }
+            var completion = request.call().chatResponse();
+            if (completion == null || completion.getResult() == null) throw unavailable(503,"Groq returned no completion.");
+            if (image != null) log.info("AgriBot visual analysis used {} tokens",completion.getMetadata().getUsage().getTotalTokens());
+            answer = completion.getResult().getOutput().getText();
         } catch (RuntimeException failure) {
             for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
                 if (cause instanceof OpenAIServiceException upstream) {
@@ -58,7 +68,9 @@ public class AiMentorService {
                         case 401 -> "Groq rejected the backend API key (401).";
                         case 403 -> "Groq denied access for this project (403).";
                         case 404 -> "Groq could not find the configured chat model (404).";
-                        case 429 -> "Groq's request or token limit was reached (429). Try again later.";
+                        case 429 -> upstream.headers().values("retry-after").stream().filter(v -> v.matches("[0-9]{1,6}")).findFirst()
+                                .map(v -> "Groq rate limit reached. Retry after "+v+" seconds.")
+                                .orElse("Groq's request or token limit was reached (429). Try again later.");
                         default -> "Groq could not complete this request (HTTP " + status + ").";
                     };
                     throw unavailable(status == 429 ? 429 : 503, reason);

@@ -1,3 +1,4 @@
+import { useTutorPage } from '../context/tutor';
 import React, { useEffect, useState } from 'react';
 import { diaryAPI } from '../api';
 import { useAuth } from '../context/AuthContext';
@@ -17,6 +18,7 @@ export default function DiaryPage() {
       .finally(() => setLoading(false));
   };
 
+  useTutorPage(() => ({ activity: { loading, formOpen: showForm, visibleCount: entries.length } }));
   useEffect(() => { load(); }, []);
 
   const submit = async e => {
@@ -96,7 +98,7 @@ export default function DiaryPage() {
                   {farmerName[0]}
                 </div>
                 <div>
-                  <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700 }}>{farmerName}</div>
+                  <div data-capture-private="" style={{ fontFamily: 'var(--font-heading)', fontWeight: 700 }}>{farmerName}</div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--clr-amber)' }}>👨‍🌾 Farmer · {farmerEntries.length} entries</div>
                 </div>
                 <span className="badge badge-amber" style={{ marginLeft: 'auto' }}>

@@ -6,6 +6,7 @@ import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { ContactShadows, OrbitControls } from '@react-three/drei';
 import { gsap } from 'gsap';
+import { FarmCapture } from './FarmCapture.jsx';
 import FarmTerrain from './FarmTerrain.jsx';
 import FarmPlot, { getPlotPosition } from './FarmPlot.jsx';
 import FarmEnvironment from './FarmEnvironment.jsx';
@@ -95,10 +96,41 @@ class Scene3DErrorBoundary extends React.Component {
 
 /* ─── Plots Grid ──────────────────────────────────────────── */
 function FarmPlots() {
+  const { camera, controls } = useThree();
+  const [marked, setMarked] = useState(null);
   const { state } = useFarmState();
 
+  const selected = state.plots[state.selectedPlotId];
+  useEffect(() => {
+    const clear = () => setMarked(null);
+    function guide(event) {
+      if (!selected || selected.id !== event.detail.target) return;
+      event.preventDefault();
+      setMarked(selected.id);
+      if (event.detail.type === 'FOCUS_PLOT' && controls) {
+        const [x,,z] = getPlotPosition(selected.row, selected.col);
+        camera.position.set(x+5,7,z+5);
+        controls.target.set(x,0,z);
+        controls.update();
+      }
+    }
+    const empty = () => setMarked(Object.values(state.plots).find(plot => !plot.cropId)?.id ?? null);
+    window.addEventListener('agriquest:mark-empty', empty);
+    window.addEventListener('agriquest:plot-guide', guide);
+    window.addEventListener('agriquest:clear-guide', clear);
+    return () => { window.removeEventListener('agriquest:mark-empty', empty); window.removeEventListener('agriquest:plot-guide', guide); window.removeEventListener('agriquest:clear-guide', clear); };
+  }, [camera, controls, selected, state.plots]);
+  const markedPlot = state.plots[marked];
   return (
     <group>
+      {markedPlot && <group position={getPlotPosition(markedPlot.row, markedPlot.col)}>
+        <mesh rotation={[-Math.PI/2,0,0]} position={[0,0.2,0]} raycast={() => null}>
+          <ringGeometry args={[0.81,0.98,64]} /><meshBasicMaterial color="#503817" depthTest={false} depthWrite={false} />
+        </mesh>
+        <mesh rotation={[-Math.PI/2,0,0]} position={[0,0.21,0]} renderOrder={2} raycast={() => null}>
+          <ringGeometry args={[0.85,0.94,64]} /><meshBasicMaterial color="#ffe568" toneMapped={false} depthTest={false} depthWrite={false} />
+        </mesh>
+      </group>}
       {Object.values(state.plots).map(plot => (
         <FarmPlot key={plot.id} plot={plot} />
       ))}
@@ -181,6 +213,7 @@ function SceneContent({ quality }) {
       {/* Main farm content */}
       <Scene3DErrorBoundary>
         <FarmTerrain />
+        <FarmCapture />
         <FarmPlots />
       </Scene3DErrorBoundary>
 

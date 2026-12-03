@@ -56,9 +56,7 @@ Virtual Farm
 Community, gamification, and assistant
 - Community questions/posts, answers, and answer upvotes.
 - XP, green points, levels, streaks, badges, and leaderboards.
-- AI chat endpoint and chat history. IMPORTANT: the current assistant is a
-  rule-based, keyword-matching knowledge base with student/farmer-specific
-  responses. It is not connected to a generative AI model or external AI API.
+- AgriBot uses authenticated Spring AI chat with Groq, bounded history, live page and farm context, local knowledge retrieval and a rule-based fallback.
 
 ===============================================================================
 3. TECHNOLOGIES AND WHY THEY ARE USED
@@ -164,7 +162,7 @@ agriquest-backend/
 - /api/community: posts, post details, answers, and upvotes.
 - /api/diary: diary entries.
 - /api/gamification: stats, badges, badge checks, and leaderboards.
-- /api/ai: agriculture chat and chat history (rule-based implementation).
+- /api/ai: agriculture chat and chat history (contextual text, on-demand image analysis and feedback).
 
 Public registration accepts STUDENT and FARMER only. Most user-specific actions
 require an authenticated session. CSRF tokens are required for state-changing
@@ -237,11 +235,10 @@ Before deploying:
    persistence, and configure database backups/restore procedures.
 
 Additional product/engineering work:
-- Connect the agriculture assistant to a real AI provider only if desired;
-  currently it is intentionally rule-based.
+- Validate Groq account availability and rotate backend credentials before deployment.
 - Add a dedicated teacher workflow/dashboard if teachers are in product scope;
   teacher self-registration is currently blocked.
-- Add automated frontend tests and broader end-to-end testing.
+- Extend the existing frontend tests and deployment-level end-to-end coverage.
 - Review production database migration strategy and use an explicit production
   schema-validation policy rather than relying on local development defaults.
 - Add optional local GLB farm assets if higher-fidelity models are required;
@@ -267,3 +264,8 @@ application.
 ===============================================================================
 END OF OVERVIEW
 ===============================================================================
+
+PHASE 5 - ON-DEMAND FARM IMAGE ANALYSIS
+AgriBot can preview and send one explicitly captured AgriQuest page viewport or 3D farm frame to Groq through Spring Boot. It combines visual appearance with capture-time simulation data and retrieved references. Screenshots stay out of the workspace database and chat history. GROQ_VISION_MODEL is configurable separately from text chat. See agriquest-backend/README.md for setup and acceptance checks.
+
+AgriBot offers user-accepted Driver.js guidance and 3D plot highlighting. Local simulation rules provide progressive hints. Student quiz performance informs explanation levels and lesson suggestions. See ENGINEERING_REVIEW.md for architecture, release findings and the manual demonstration suite.

@@ -35,6 +35,8 @@ public class AiChatLog {
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     private String fallbackReason;
 
+    private Boolean helpful;
+
     @CreationTimestamp
     private LocalDateTime createdAt;
 }

@@ -1,0 +1,65 @@
+/* Keep the guide legible over foliage, soil and both application themes. */
+.driver-active [data-guide].driver-active-element {
+  box-shadow: 0 0 12px 3px #76eb9830;
+}
+.agribot-guide-outline {
+  fill: none;
+  pointer-events: none;
+  stroke: #a7ffbf;
+  stroke-width: 3px;
+  stroke-linecap: round;
+  stroke-dasharray: .1 9.9;
+  filter: drop-shadow(0 1px 1px #103b2c);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .agribot-guide-outline { animation: guide-perimeter .72s linear infinite; }
+  @keyframes guide-perimeter { to { stroke-dashoffset: -10; } }
+}
+.driver-popover.agribot-guide {
+  --guide-paper: #f5faf6;
+  box-sizing: border-box;
+  width: min(310px, calc(100vw - 28px));
+  min-width: 0;
+  max-width: calc(100vw - 28px);
+  border: 1px solid #c1d7c8;
+  border-radius: 15px;
+  background: var(--guide-paper);
+  color: #142e23;
+  font-family: var(--font-body, sans-serif);
+  padding: 17px 18px 14px;
+  box-shadow: 0 16px 44px #041b1840, 0 3px 10px #041b1826;
+}
+.agribot-guide .driver-popover-title {
+  padding-inline-end: 28px;
+  font: 650 1.13rem/1.25 var(--font-heading, sans-serif);
+  letter-spacing: -.015em;
+}
+.agribot-guide .driver-popover-description {
+  color: #354e42;
+  line-height: 1.55;
+}
+.agribot-guide .driver-popover-footer {
+  margin-top: 13px;
+  padding-top: 10px;
+  border-top: 1px solid #d4e3d8;
+}
+.agribot-guide .driver-popover-footer-btn {
+  border: 1px solid #becfc3;
+  border-radius: 8px;
+  color: #224331;
+  background: transparent;
+  padding: 7px 12px;
+  font: 600 .8rem/1.35 var(--font-body, sans-serif);
+}
+.agribot-guide .driver-popover-next-btn { background: #195635; color: white; border-color: #195635; }
+.agribot-guide .driver-popover-next-btn:hover { background: #103f28; }
+.agribot-guide .driver-popover-close-btn { color: #486451; inset: 7px 6px auto auto; }
+.agribot-guide button:focus-visible { outline: 3px solid #286846; outline-offset: 2px; }
+.agribot-guide .driver-popover-arrow-side-left { border-left-color: var(--guide-paper); }
+.agribot-guide .driver-popover-arrow-side-right { border-right-color: var(--guide-paper); }
+.agribot-guide .driver-popover-arrow-side-top { border-top-color: var(--guide-paper); }
+.agribot-guide .driver-popover-arrow-side-bottom { border-bottom-color: var(--guide-paper); }
+@media (prefers-reduced-motion: no-preference) {
+  .agribot-guide { animation: agribot-guide-in .18s ease-out; }
+  @keyframes agribot-guide-in { from { opacity: .4; transform: translateY(3px); } }
+}

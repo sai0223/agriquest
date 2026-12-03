@@ -1,3 +1,5 @@
+import { LearningResources } from './LearningResources';
+import { useTutorPage } from '../context/tutor';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { learningAPI } from '../api';
@@ -13,13 +15,18 @@ export default function LearnPage() {
   const [category, setCategory] = useState('ALL');
   const [loading, setLoading] = useState(true);
 
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  useTutorPage(() => ({ activity: { category, loading, visibleCount: topics.length } }));
   useEffect(() => {
-    setLoading(true);
+    let current=true;
+    setLoading(true); setFailed(false);
     learningAPI.getTopics(category === 'ALL' ? null : category)
-      .then(r => setTopics(r.data))
-      .catch(() => setTopics([]))
-      .finally(() => setLoading(false));
-  }, [category]);
+      .then(r => current && setTopics(r.data))
+      .catch(() => { if (current) { setFailed(true); setTopics([]); } })
+      .finally(() => current && setLoading(false));
+    return ()=>{current=false;};
+  }, [category, retry]);
 
   return (
     <div className="page">
@@ -45,14 +52,12 @@ export default function LearnPage() {
 
         {loading ? (
           <div className="spinner" />
-        ) : topics.length === 0 ? (
-          <div className="empty-state">
-            <p>No topics found. The backend may not have seed data yet.</p>
-            <p className="text-muted" style={{ fontSize: '0.8rem', marginTop: 8 }}>
-              Run <code>mvn spring-boot:run</code> to load seed data.
-            </p>
+        ) : failed ? (
+          <div role="alert">
+            Lessons could not be loaded.{' '}
+            <button className="btn btn-outline btn-sm" onClick={() => setRetry(value => value + 1)}>Try again</button>
           </div>
-        ) : (
+        ) : topics.length > 0 && (
           <div className="grid-3">
             {topics.map(t => (
               <Link key={t.id} to={`/learn/${t.id}`} className="card topic-card" style={{ textDecoration: 'none' }}>
@@ -71,6 +76,7 @@ export default function LearnPage() {
             ))}
           </div>
         )}
+        <LearningResources category={category}/>
       </div>
     </div>
   );

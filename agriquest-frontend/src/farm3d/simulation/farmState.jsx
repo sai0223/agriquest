@@ -9,6 +9,13 @@ import {
   getGrowthStageFromStep, getFarmingProgress, getSoilQualityFromValue
 } from '../data/cropData.js';
 
+import { useTutorPage } from '../../context/tutor.js';
+import { farmSnapshot, recordActivity } from './farmContext.js';
+
+function trackedReducer(state, action) {
+  return recordActivity(state, farmReducer(state, action), action);
+}
+
 const WORKSPACE_VERSION = 1;
 const WORKSPACE_SAVE_DELAY_MS = 1500;
 
@@ -790,7 +797,7 @@ function farmReducer(state, action) {
 const FarmStateContext = createContext(null);
 
 export function FarmStateProvider({ children }) {
-  const [state, dispatch] = useReducer(farmReducer, initialState);
+  const [state, dispatch] = useReducer(trackedReducer, initialState);
   const [workspaceStatus, setWorkspaceStatus] = useState('loading');
   const workspaceSnapshot = useMemo(() => JSON.stringify(createWorkspacePayload(state)), [state]);
   const workspaceSnapshotRef = useRef(workspaceSnapshot);
@@ -898,6 +905,9 @@ export function FarmStateProvider({ children }) {
     if (saveTimerRef.current !== null) clearTimeout(saveTimerRef.current);
   }, []);
 
+  useTutorPage(() => ({ farm: farmSnapshot(state, workspaceStatus,
+    ['loading', 'load-error'].includes(workspaceStatus) ? null : calculateFarmStats(state)) }));
+
   if (workspaceStatus === 'loading') {
     return <div role="status" className="farm3d-workspace-message">Loading your saved farm...</div>;
   }
@@ -927,38 +937,39 @@ export function useFarmState() {
 /* ─── Computed Stats Hook ─────────────────────────────────── */
 export function useFarmStats() {
   const { state } = useFarmState();
+  return useMemo(() => calculateFarmStats(state), [state]);
+}
+
+function calculateFarmStats(state) {
   const plots = Object.values(state.plots);
+  const totalPlots = plots.length;
+  const plantedPlots = plots.filter(p => p.cropId !== null).length;
+  const healthyCrops = plots.filter(p => p.cropId && p.health >= 60).length;
+  const avgMoisture = plots.reduce((s, p) => s + p.soilMoisture, 0) / totalPlots;
+  const avgQuality = plots.reduce((s, p) => s + p.soilQuality, 0) / totalPlots;
+  const harvestReady = plots.filter(p => p.growthStage === GROWTH_STAGES.HARVESTABLE).length;
 
-  return useMemo(() => {
-    const totalPlots = plots.length;
-    const plantedPlots = plots.filter(p => p.cropId !== null).length;
-    const healthyCrops = plots.filter(p => p.cropId && p.health >= 60).length;
-    const avgMoisture = plots.reduce((s, p) => s + p.soilMoisture, 0) / totalPlots;
-    const avgQuality = plots.reduce((s, p) => s + p.soilQuality, 0) / totalPlots;
-    const harvestReady = plots.filter(p => p.growthStage === GROWTH_STAGES.HARVESTABLE).length;
+  const expectedYield = plots.reduce((sum, p) => {
+    if (!p.cropId) return sum;
+    const crop = getCropById(p.cropId);
+    if (!crop) return sum;
+    const factor = (p.health / 100) * (p.soilQuality / 100);
+    return sum + Math.round(crop.yieldValue * factor);
+  }, 0);
 
-    const expectedYield = plots.reduce((sum, p) => {
-      if (!p.cropId) return sum;
-      const crop = getCropById(p.cropId);
-      if (!crop) return sum;
-      const factor = (p.health / 100) * (p.soilQuality / 100);
-      return sum + Math.round(crop.yieldValue * factor);
-    }, 0);
-
-    return {
-      totalPlots,
-      plantedPlots,
-      healthyCrops,
-      avgMoisture: Math.round(avgMoisture),
-      avgQuality: Math.round(avgQuality),
-      qualityLabel: getSoilQualityFromValue(avgQuality),
-      harvestReady,
-      expectedYield,
-      totalHarvested: state.totalHarvested,
-      totalProfit: state.totalProfit,
-      borewellActive: state.borewellActive,
-    };
-  }, [plots, state.totalHarvested, state.totalProfit, state.borewellActive]);
+  return {
+    totalPlots,
+    plantedPlots,
+    healthyCrops,
+    avgMoisture: Math.round(avgMoisture),
+    avgQuality: Math.round(avgQuality),
+    qualityLabel: getSoilQualityFromValue(avgQuality),
+    harvestReady,
+    expectedYield,
+    totalHarvested: state.totalHarvested,
+    totalProfit: state.totalProfit,
+    borewellActive: state.borewellActive,
+  };
 }
 
 export { ROWS, COLS, ROW_LABELS, FARMER_IDLE_POSITION };

@@ -1,6 +1,8 @@
-# React + Vite
+# AgriQuest frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Run `npm ci` and `npm run dev` in this directory. The development API defaults to localhost port 8080. For a same-origin deployment set `VITE_API_URL=/api` before building and proxy that path to Spring Boot. Keep Groq credentials on the server. Run `node --test`, `npm run lint` and `npm run build` here.
+
+The floating assistant takes a page snapshot when a question is sent. Students can expand the chat, accept a visual guide, request hints or preview a single page or farm image before sharing it. See the [engineering review and manual checks](../ENGINEERING_REVIEW.md).
 
 ## Optional farm assets
 

@@ -64,7 +64,7 @@ function ProfileDropdown({ user, logout }) {
   return (
     <div className="profile-dropdown" ref={ref}>
       <button
-        className="profile-trigger"
+        className="profile-trigger" data-guide="nav-profile" aria-label="Profile menu"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-haspopup="true"
@@ -133,7 +133,7 @@ function ProfileDropdown({ user, logout }) {
           <div className="profile-menu__divider" />
 
           {/* ── Quick Links ── */}
-          <Link to={dashboardPath} className="profile-menu__item" onClick={() => setOpen(false)} role="menuitem">
+          <Link data-guide="nav-dashboard" to={dashboardPath} className="profile-menu__item" onClick={() => setOpen(false)} role="menuitem">
             <span>Dashboard</span>
           </Link>
           <Link to="/farm" className="profile-menu__item" onClick={() => setOpen(false)} role="menuitem">
@@ -175,6 +175,7 @@ export default function Navbar() {
           {links.map(l => (
             <Link
               key={l.to}
+              data-guide={l.to === '/farm' ? 'nav-farm' : undefined}
               to={l.to}
               className={`navbar-link${location.pathname === l.to ? ' active' : ''}`}
             >
