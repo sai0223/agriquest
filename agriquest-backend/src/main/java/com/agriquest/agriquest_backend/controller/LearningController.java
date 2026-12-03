@@ -38,9 +38,12 @@ public class LearningController {
         return ResponseEntity.ok(learningService.getTopicQuizzes(id));
     }
 
+    public record QuestionView(Long id, String questionText, List<String> options) {}
+
     @GetMapping("/quizzes/{quizId}/questions")
-    public ResponseEntity<List<QuizQuestion>> getQuestions(@PathVariable Long quizId) {
-        return ResponseEntity.ok(learningService.getQuizQuestions(quizId));
+    public ResponseEntity<List<QuestionView>> getQuestions(@PathVariable Long quizId) {
+        return ResponseEntity.ok(learningService.getQuizQuestions(quizId).stream()
+                .map(q -> new QuestionView(q.getId(), q.getQuestionText(), q.getOptions())).toList());
     }
 
     @PostMapping("/quizzes/{quizId}/submit")

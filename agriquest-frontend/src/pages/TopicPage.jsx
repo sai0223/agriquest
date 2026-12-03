@@ -1,3 +1,4 @@
+import { useTutorPage } from '../context/tutor';
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { learningAPI } from '../api';
@@ -5,6 +6,10 @@ import { useAuth } from '../context/AuthContext';
 
 export default function TopicPage() {
   const { id } = useParams();
+  return <TopicLesson key={id} id={id} />;
+}
+
+function TopicLesson({ id }) {
   const { user } = useAuth();
   const [topic, setTopic] = useState(null);
   const [quizzes, setQuizzes] = useState([]);
@@ -15,6 +20,15 @@ export default function TopicPage() {
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  useTutorPage(() => {
+    if (!topic) return { activity: { mode: 'loading' } };
+    if (!activeQuiz) return { activity: { mode: 'lesson' } };
+    return { activity: {
+      mode: submitted ? 'quiz_result' : 'active_quiz',
+      answered: Object.keys(answers).length,
+      questions: questions.length,
+    } };
+  });
   useEffect(() => {
     Promise.all([
       learningAPI.getTopic(id),
@@ -122,7 +136,7 @@ export default function TopicPage() {
             ) : (
               <div>
                 {questions.map((q, qi) => (
-                  <div key={q.id} className="mb-4">
+                  <div data-capture-private="" key={q.id} className="mb-4">
                     <p style={{ fontWeight: 600, marginBottom: 'var(--space-3)' }}>
                       Q{qi + 1}: {q.questionText}
                     </p>

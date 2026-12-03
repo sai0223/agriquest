@@ -30,7 +30,7 @@ export default function CropSelector() {
         </div>
       )}
 
-      <div className="farm3d-crop-list">
+      <div className="farm3d-crop-list" data-guide="crop-choices">
         {CROPS.map(crop => {
           const isSelected = state.selectedCropId === crop.id;
           const isExpanded = expandedCropId === crop.id;

@@ -28,7 +28,7 @@ export default function FarmerDashboard() {
       <div className="container">
         <div className="flex justify-between items-center mb-4" style={{ flexWrap: 'wrap', gap: 12 }}>
           <div>
-            <h1>Welcome, <span className="text-amber">{user.name}</span> 👨‍🌾</h1>
+            <h1>Welcome, <span data-capture-private="" className="text-amber">{user.name}</span> 👨‍🌾</h1>
             <p className="text-muted">Your sustainability dashboard.</p>
           </div>
           <span className="badge badge-amber">🌿 Farmer</span>

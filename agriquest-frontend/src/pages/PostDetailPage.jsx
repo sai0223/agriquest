@@ -1,3 +1,4 @@
+import { useTutorPage } from '../context/tutor';
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { communityAPI } from '../api';
@@ -21,6 +22,7 @@ export default function PostDetailPage() {
     setLoading(false);
   };
 
+  useTutorPage(() => ({ activity: { loading, visibleCount: answers.length } }));
   useEffect(() => { load(); }, [id]);
 
   const submitAnswer = async e => {
@@ -48,7 +50,7 @@ export default function PostDetailPage() {
           <div className="post-meta mb-3">
             <div className="post-avatar">{post.user?.name?.[0]?.toUpperCase()}</div>
             <div>
-              <div style={{ fontWeight: 600 }}>{post.user?.name}</div>
+              <div data-capture-private="" style={{ fontWeight: 600 }}>{post.user?.name}</div>
               <div style={{ fontSize: '0.75rem', color: 'var(--clr-text-muted)' }}>{post.user?.role} · {post.category}</div>
             </div>
           </div>
@@ -67,7 +69,7 @@ export default function PostDetailPage() {
                 {a.user?.name?.[0]?.toUpperCase()}
               </div>
               <div>
-                <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{a.user?.name}</div>
+                <div data-capture-private="" style={{ fontWeight: 600, fontSize: '0.9rem' }}>{a.user?.name}</div>
                 <div style={{ fontSize: '0.7rem', color: 'var(--clr-amber)' }}>
                   👨‍🌾 {a.user?.role}
                 </div>

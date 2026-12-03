@@ -1,0 +1,58 @@
+[
+  {
+    "id": "fao-pressure",
+    "title": "Technical Handbook on Pressurized Irrigation Techniques",
+    "url": "https://www.fao.org/4/a1336e/a1336e.pdf",
+    "topic": "water management",
+    "file": "agriculture/fao-pressure.pdf",
+    "sha256": "fb9d7b4a6c2e0b749d0e0407f6ddc1ab567c00e689889928df1c76f42452e94e"
+  },
+  {
+    "id": "fao-canals",
+    "title": "Irrigation Water Management: Canals",
+    "url": "https://www.fao.org/4/ai585e/ai585e.pdf",
+    "topic": "irrigation canals",
+    "file": "agriculture/fao-canals.pdf",
+    "sha256": "7a7d718e86f7fe0096f2b7858398e6d0f5a238a9e5f89898c7a164c5ffd91fb2"
+  },
+  {
+    "id": "fao-save-grow",
+    "title": "Save and Grow",
+    "url": "https://www.fao.org/4/i2215e/i2215e.pdf",
+    "topic": "soil health and plant protection",
+    "file": "agriculture/fao-save-grow.pdf",
+    "sha256": "a9bc28218c52c52e78d0740a799fd12b3e55bf7586d55a394e576826ebb9df72"
+  },
+  {
+    "id": "fao-cereals",
+    "title": "Save and Grow in Practice: Maize, Rice, Wheat",
+    "url": "https://www.fao.org/4/i4009e/i4009e.pdf",
+    "topic": "sustainable cereal production",
+    "file": "agriculture/fao-cereals.pdf",
+    "sha256": "e4331d6c16c1273e2380b644c39b31285dc5adf6351a58d9d83bae0a9297c403"
+  },
+  {
+    "id": "fao-drainage",
+    "title": "Irrigation Water Management: Drainage of Irrigated Lands",
+    "url": "https://www.fao.org/4/ai587e/ai587e.pdf",
+    "topic": "soil drainage",
+    "file": "agriculture/fao-drainage.pdf",
+    "sha256": "295707f922904eefe02d54e73b3f6c1ed73ff2c4155911eddfa432b632e86390"
+  },
+  {
+    "id": "agriquest-manual",
+    "title": "AgriQuest learner manual",
+    "topic": "platform farming actions dashboards quizzes",
+    "file": "platform/agriquest-guide.md",
+    "url": "platform/agriquest-guide.md",
+    "sha256": "a310897e878c07ae56794c2dd1882906f550e730fa4719dbe64801660bc374af"
+  },
+  {
+    "id": "tnau-crops",
+    "title": "Crop Production Guide: Agriculture 2020",
+    "url": "https://tnau.ac.in/site/research/wp-content/uploads/sites/60/2020/02/Agriculture-CPG-2020.pdf",
+    "topic": "Tamil Nadu crop cultivation",
+    "file": "agriculture/tnau-crops.pdf",
+    "sha256": "a04994ea4e2a64889b4b125e9d2e774fa226afb915f8705dbdaa894ac4659bb3"
+  }
+]

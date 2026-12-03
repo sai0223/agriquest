@@ -3,6 +3,7 @@
    With realistic crop-specific farming workflows
    ═══════════════════════════════════════════════════════════════ */
 import React, { useState, useEffect } from 'react';
+import { useTutorPage } from '../context/tutor';
 import { FarmStateProvider, useFarmState } from '../farm3d/simulation/farmState.jsx';
 import { useGrowthSimulation } from '../farm3d/simulation/cropGrowth.js';
 import FarmScene from '../farm3d/components/FarmScene.jsx';
@@ -49,20 +50,21 @@ function NotificationToasts() {
 /* ─── Left Sidebar (Crops + Controls) ─────────────────────── */
 function LeftPanel() {
   const [activeTab, setActiveTab] = useState('crops');
+  useTutorPage(() => ({ activity: { panel: activeTab } }));
 
   return (
     <div className="farm3d-sidebar farm3d-sidebar--left">
       <div className="farm3d-sidebar__tabs">
         <button
           className={`farm3d-sidebar__tab${activeTab === 'crops' ? ' active' : ''}`}
-          onClick={() => setActiveTab('crops')}
+          data-guide="crops" onClick={() => setActiveTab('crops')}
           aria-expanded={activeTab === 'crops'}
         >
           Crops
         </button>
         <button
           className={`farm3d-sidebar__tab${activeTab === 'actions' ? ' active' : ''}`}
-          onClick={() => setActiveTab('actions')}
+          data-guide="actions" onClick={() => setActiveTab('actions')}
           aria-expanded={activeTab === 'actions'}
         >
           Actions
@@ -105,7 +107,7 @@ function FarmLayout() {
     <div className="farm3d-studio">
       <LeftPanel />
 
-      <div className="farm3d-center">
+      <div className="farm3d-center" data-guide="field">
         {/* Toolbar */}
         <Toolbar />
 

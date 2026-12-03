@@ -35,7 +35,7 @@ export default function StudentDashboard() {
         <div className="flex justify-between items-center mb-4" style={{ flexWrap: 'wrap', gap: 16 }}>
           <div>
             <h1 style={{ fontSize: '1.8rem' }}>
-              Welcome back, <span className="text-green">{user.name}</span> 👋
+              Welcome back, <span data-capture-private="" className="text-green">{user.name}</span> 👋
             </h1>
             <p className="text-muted">Your farming journey continues.</p>
           </div>
@@ -46,7 +46,7 @@ export default function StudentDashboard() {
         </div>
 
         {/* XP + Level Card */}
-        <div className="card mb-4" style={{ background: 'linear-gradient(135deg, var(--clr-primary-dim), var(--clr-surface-2))' }}>
+        <div data-guide="progress" className="card mb-4" style={{ background: 'linear-gradient(135deg, var(--clr-primary-dim), var(--clr-surface-2))' }}>
           <div className="flex justify-between items-center mb-3" style={{ flexWrap: 'wrap', gap: 12 }}>
             <div>
               <div className="section-label">Current Level</div>

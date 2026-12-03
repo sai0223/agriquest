@@ -1,3 +1,4 @@
+import { useTutorPage } from '../context/tutor';
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { communityAPI } from '../api';
@@ -22,6 +23,7 @@ export default function CommunityPage() {
       .finally(() => setLoading(false));
   };
 
+  useTutorPage(() => ({ activity: { category: cat, loading, formOpen: showForm, visibleCount: posts.length } }));
   useEffect(() => { load(); }, [cat]);
 
   const submit = async e => {
@@ -94,7 +96,7 @@ export default function CommunityPage() {
               <div className="post-meta mb-2">
                 <div className="post-avatar">{p.user?.name?.[0]?.toUpperCase()}</div>
                 <div>
-                  <div style={{ fontSize: '0.85rem', fontWeight: 600 }}>{p.user?.name}</div>
+                  <div data-capture-private="" style={{ fontSize: '0.85rem', fontWeight: 600 }}>{p.user?.name}</div>
                   <div style={{ fontSize: '0.7rem', color: 'var(--clr-text-muted)' }}>
                     {p.user?.role} · {p.category}
                   </div>
